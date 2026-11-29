@@ -40,12 +40,41 @@ const TOOL_ANNOTATIONS = {
 // (mirrors NAMED_SECTIONS in the API's extractCode.ts).
 const NAMED_SECTIONS = ['hero', 'header', 'footer', 'pricing', 'features', 'testimonials', 'faq', 'cta']
 
+// Billing and retention values, mirrored from the API (config/pricing.ts and
+// server/utils/codeAssets.ts). Keep them in step when those change.
+const RENDER_SURCHARGE = 5
+const SITE_PAGE_CREDITS = 30
+const PREVIEW_TTL_DAYS = 30
+const CREDIT_COSTS = { code: 10, brand: 10, extract: 10, 'design-md': 20, images: 1, svg: 1, videos: 1, audio: 1, lottie: 3, fonts: 5 }
+
+// What a call costs, appended to every tool description (mirrors costLine()
+// in the remote server: the Claude directory review asks each description to
+// say what the tool costs).
+function costLine(endpoint) {
+  if (endpoint === 'site/pages') return 'Free (0 credits).'
+  if (endpoint === 'site/page') return `Costs ${SITE_PAGE_CREDITS} credits per page, flat; a page extracted in the last 24 hours is free.`
+  const cost = CREDIT_COSTS[endpoint]
+  if (cost === undefined) return ''
+  const credits = `${cost} credit${cost === 1 ? '' : 's'}`
+  return endpoint === 'code'
+    ? `Costs ${credits} per call, browser included; a section extracted in the last 24 hours is free.`
+    : `Costs ${credits} per call (+${RENDER_SURCHARGE} with render=true); a repeat call within 24 hours is free.`
+}
+
+// Rights notes, shared by every tool that returns a site's content or files
+// (same text as the remote server): copy, logos, imagery and font files stay
+// the site owner's, and MiroMiro returns them for reference or for the user's
+// own and licensed sites.
+const RIGHTS_CONTENT = 'Copy text, logos, images and font files belong to the site owner: they are returned for reference, or for sites the user owns or is licensed to use.'
+const RIGHTS_MEDIA = 'The files belong to the site owner: returned for reference, or for sites the user owns or is licensed to use.'
+const PREVIEW_LIFETIME = `Preview pages are unlisted (unguessable link, kept out of search engines) and expire after ${PREVIEW_TTL_DAYS} days.`
+
 // Shared input arg: every tool accepts render=true to execute the page's
 // JavaScript in a real (rented) browser before extraction - the fix for
 // client-rendered React/Next/SPA sites that return little statically.
 const RENDER_ARG = {
   type: 'boolean',
-  description: 'Force a real browser so the page\x27s JavaScript runs before it is read. Slower, and adds 5 credits. Usually not needed: when the plain read comes back as a JavaScript app shell or the site refuses it (401/403/406) or timed out, the server already re-runs the page in a browser by itself at no extra cost, and usage.autoRender says so. Pass it for images, videos or Lottie that only load on scroll, with screenshot=true, or when a result is still thin after that automatic pass. If a 403 says the browser was refused too, the site cannot be extracted - do not retry. extract_code always runs in a real browser at no extra cost, so render=true is not needed there (only together with screenshot=true). On extract_design_tokens, render=true only permits the browser: the plain read still runs first, and the 5 credits are charged only if the browser was actually needed.'
+  description: `Force a real browser so the page's JavaScript runs before it is read. Slower, and adds ${RENDER_SURCHARGE} credits. Usually not needed: when the plain read comes back as a JavaScript app shell or the site refuses it (401/403/406) or timed out, the server already re-runs the page in a browser by itself at no extra cost, and usage.autoRender says so. It helps with images, videos or Lottie that only load on scroll, with screenshot=true, or when a result is still thin after that automatic pass. A 403 saying the browser was refused too means the site cannot be extracted; a retry does not change that. extract_code always runs in a real browser at no extra cost, so render=true matters there only together with screenshot=true. On extract_design_tokens, render=true only permits the browser: the plain read still runs first, and the ${RENDER_SURCHARGE} credits are charged only if the browser was actually needed.`
 }
 
 // Shared input arg: skip the 24h cache for this one call (charged normally).
@@ -57,7 +86,7 @@ const FRESH_ARG = {
 // Shared input arg: a screenshot URL alongside the data (requires render=true).
 const SCREENSHOT_ARG = {
   type: ['boolean', 'string'],
-  description: "Requires render=true. Adds a screenshot field to the result: a public URL of a capture of the page (live 7 days), taken by the same browser that rendered it. Pass true for the 1440x900 viewport or 'full' for the entire page height. No extra credits beyond the render surcharge. Useful for showing the user what the extracted site looks like."
+  description: "Requires render=true. Adds a screenshot field to the result: an unlisted URL of a capture of the page, taken by the same browser that rendered it and deleted after 7 days. true for the 1440x900 viewport or 'full' for the entire page height. No extra credits beyond the render surcharge. Useful for showing the user what the extracted site looks like."
 }
 
 // Shared fragments for the output schemas below, mirrored from the remote
@@ -82,14 +111,14 @@ const TOOLS = [
     title: 'Extract section as code',
     endpoint: 'code',
     description:
-      "Use when the user asks to rebuild, clone, copy, port, restyle or 'make it look like' part of a real website, or wants a site's section as Tailwind, HTML+CSS, React (JSX) or Vue - or as a file to import into a site builder: framework=elementor for an Elementor template (WordPress), framework=shopify for a Shopify theme section. Give it the URL and, when the user named a part of the page, section (hero, header, footer, pricing, features, testimonials, faq, cta) - never invent a CSS selector. With neither, it auto-detects the hero; every call also returns `sections`, each other extractable section with a label and a ready selector for a follow-up call. Returns a self-contained component with the page's real resolved styles (true colors, fonts, spacing, copy) plus the tokens and assets it uses, so you adapt real values instead of estimating from a screenshot. For jsx/vue, repeated structures collapse into a data array rendered with .map()/v-for; ::before/::after come back as real elements; @keyframes ship in the css field. The `theme` field says which theme the code actually is - sites with a prefers-color-scheme dark variant return the light branch unless you pass theme='dark'; say which you returned. Not for: whole-page scraping, page text, or sites that need a login. Loads the page in a real browser and reads the styles, theme and images it actually shows, on every plan at no extra cost - no need to pass render=true. Large inline SVGs (logo walls, illustrations) come back as hosted <img> files so the code stays small enough to use as-is (inline_svg=true keeps them inline). Ask for the format the user wants (framework=jsx for React, vue for Vue) instead of converting one into another. Build on `code`, never regenerate it: it is the section exactly as the site renders it. Then make it better to use where it can be: clear names for the component, props and variables; reusable small components with props instead of long repeated markup; hard-coded text and repeated items as props or a data array (jsx and vue already collapse repeated structures into .map()/v-for - keep that); shorter code by removing redundant wrappers, moving duplicated class lists into a shared component or constant, and dropping styles that do nothing (box-sizing: border-box is already Tailwind's default); and what the user asked for (their theme colors and fonts, removing parts). If the code is already clean, hand it over as it is. Every change must render the same: copy each className exactly as returned and never change a value (color, size, spacing, font) - retyping styles from memory loses the fidelity - and check your version against `previewUrl`. Elementor and Shopify files are imported as they are: do not edit them. Give the user `downloadUrl`, the code exactly as returned as a file in their format (.jsx, .vue, .html, .elementor.json, .liquid), and `previewUrl`, that code rendered as a page, to compare your version against. When rebuilding a whole page, extract each section and give them `pagePreviewUrl`: every section extracted so far, assembled in page order, also downloadable.",
+      `Turns one section of a public web page into code: Tailwind, HTML+CSS, React (JSX) or Vue, or a file to import into a site builder (framework=elementor for an Elementor template for WordPress, framework=shopify for a Shopify theme section). Use it when the user wants a section of a specific site as code: to study how a design is built, to move their own or a client's site to a new stack, or to start from a site's measured styles instead of a screenshot. Takes the URL and, for a named part of the page, section (hero, header, footer, pricing, features, testimonials, faq, cta); with neither, the hero is auto-detected. Returns \`code\`, the section as the browser rendered it with its resolved colors, fonts and spacing, plus the tokens and assets it uses; \`sections\`, the page's other sections with ready selectors; \`previewUrl\`, that code rendered as a page; \`downloadUrl\`, the code as a file (.jsx, .vue, .html, .elementor.json, .liquid); and \`pagePreviewUrl\`, every section of the page extracted in the last day, assembled in order. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Each framework is generated natively (framework=jsx for React, vue for Vue). Reads the page in a real browser on every plan, so render=true is not needed. Large inline SVGs (logo walls, illustrations) come back as hosted <img> files so the code stays small (inline_svg=true keeps them inline). Not for: page text, whole-site scraping, or pages behind a login.`,
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: 'The website URL, e.g. stripe.com' },
         section: { type: 'string', enum: NAMED_SECTIONS, description: "Which part of the page, by name - use this when the user asked for the pricing, footer, header/nav, features, testimonials, FAQ or call-to-action block. Resolved on the page itself from its ids, classes, headings and, failing those, its content (prices, blockquotes, FAQ items), so it works without seeing the markup and on pages that label nothing. Omit for the hero. If the page has no such section you get the hero plus a `note` listing what is there." },
-        selector: { type: 'string', description: 'CSS selector for the section, ONLY when you have one from a previous result\'s `sections` list (e.g. "section.pricing-grid"). Do not guess selectors: a selector that matches nothing falls back to the hero with a `note`, and the guess costs a call. Prefer `section` for named parts of a page.' },
-        framework: { type: 'string', enum: ['tailwind', 'html', 'jsx', 'vue', 'elementor', 'shopify'], description: "The code to generate (default tailwind). 'elementor' returns an importable Elementor template: tell the user to save `code` as a .json file and import it in WordPress under Templates > Saved Templates > Import. 'shopify' returns a theme section: save `code` as sections/<name>.liquid in the theme, then add it from the theme editor. Use the theme code editor's sections folder, not a Custom Liquid block (that block is capped at 50 KB and cannot hold the schema). Both arrive as one styled HTML block (edited as code, not as native widgets), with the section's responsive and hover styles included and its CSS scoped so it cannot clash with the theme. Give the user the file contents complete and unmodified." },
+        selector: { type: 'string', description: 'A CSS selector from a previous result\'s `sections` list (e.g. "section.pricing-grid"). A selector that matches nothing returns the hero with a `note`, and the call is charged. `section` covers the named parts of a page.' },
+        framework: { type: 'string', enum: ['tailwind', 'html', 'jsx', 'vue', 'elementor', 'shopify'], description: "The code to generate (default tailwind). 'elementor' returns an importable Elementor template: `code` is a .json file, imported in WordPress under Templates > Saved Templates > Import. 'shopify' returns a theme section: `code` is saved as sections/<name>.liquid in the theme code editor (not a Custom Liquid block, which is capped at 50 KB and cannot hold the schema), then added from the theme editor. Both arrive as one styled HTML block (edited as code, not as native widgets), complete as returned, with the section's responsive and hover styles included and its CSS scoped so it cannot clash with the theme." },
         name: { type: 'string', description: 'Component name for the jsx target (default ExtractedSection). Ignored by tailwind, html and vue. Renaming never re-runs the extraction - it costs 0 credits on a cached section.' },
         theme: { type: 'string', enum: ['light', 'dark'], description: "Which colour scheme to extract (default light). Pass 'dark' when the user is looking at the site in dark mode or asks for the dark version: the page's prefers-color-scheme: dark rules and custom properties become the component itself instead of riding along as dark: variants. Works whether the site expresses its themes as @media (prefers-color-scheme) or as a root attribute/class the CSS is scoped to ([data-theme=dark], html.dark). Sites that switch themes purely in JavaScript cannot be selected this way - you get the page default plus a hint saying so. No extra credits." },
         inline_svg: { type: 'boolean', description: 'Keep large inline SVGs (logos, illustrations) inline in `code` instead of hosted <img> files. Only when the user needs fully self-contained code: a logo wall can add 50+ KB.' },
@@ -104,7 +133,7 @@ const TOOLS = [
         selector: { type: 'string', description: 'The CSS selector that was extracted' },
         section: { type: 'string', description: 'The named section that was resolved, when one was requested' },
         autoDetected: { type: 'boolean', description: 'True when the hero was auto-detected rather than passed in' },
-        note: { type: 'string', description: 'Present when the requested selector or section was not found and the hero was returned instead - says what was asked for and which sections the page does have. Tell the user.' },
+        note: { type: 'string', description: 'Present when the requested selector or section was not found and the hero was returned instead - says what was asked for and which sections the page does have.' },
         sections: {
           type: 'array',
           description: 'Every extractable section on the page - call again with one of these selectors for a specific part',
@@ -121,17 +150,17 @@ const TOOLS = [
           }
         },
         framework: { type: 'string', description: 'tailwind | html | jsx | vue | elementor | shopify' },
-        code: { type: 'string', description: 'The generated, paste-ready component code. For jsx/vue, repeated structures (tiers, cards, list items) are collapsed into a data array rendered with .map()/v-for. For elementor this is the complete template JSON (a .json file); for shopify the complete section file (a .liquid file) - hand either over whole' },
+        code: { type: 'string', description: 'The generated, paste-ready component code, exactly as the section rendered. For jsx/vue, repeated structures (tiers, cards, list items) are collapsed into a data array rendered with .map()/v-for. For elementor this is the complete template JSON (a .json file); for shopify the complete section file (a .liquid file)' },
         css: { type: 'string', description: 'Companion CSS: always set for framework=html; for tailwind/jsx/vue it carries the @keyframes the section uses (add to the global stylesheet); null for elementor/shopify, whose file already contains its CSS' },
         tokens: { type: 'object', description: 'Design tokens the extracted section actually uses' },
-        previewUrl: { type: 'string', description: 'A page showing this section rendered from the same extraction (as HTML + CSS), so it looks exactly like the code you got. Give it to the user so they can compare it with the live site' },
-        downloadUrl: { type: 'string', description: 'The code exactly as returned, as a file in the requested format (.jsx, .vue, .html, .elementor.json for elementor, .liquid for shopify). Give it to the user so they always have the original file, even after you adapt the code' },
+        previewUrl: { type: 'string', description: `A page showing this section rendered from the same extraction (as HTML + CSS), so it looks exactly like the code returned - for comparing with the live site. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
+        downloadUrl: { type: 'string', description: 'The code exactly as returned, as a file in the requested format (.jsx, .vue, .html, .elementor.json for elementor, .liquid for shopify)' },
         svgNote: { type: 'string', description: 'Present when large inline SVGs were moved to hosted <img> files - how many and how much smaller the code got' },
-        pagePreviewUrl: { type: 'string', description: 'The whole page: every section of this URL extracted in the last day, assembled in page order, with a Download HTML button. Grows as more sections are extracted - give it to the user after a whole-page rebuild' },
-        theme: { type: 'string', description: "light | dark: which one the code you just received actually is. Measured from the page, never echoed from your request - so if you asked for a theme the site cannot serve, this reports what you really got. Tell the user which theme they got when it may not match what they see on the site" },
+        pagePreviewUrl: { type: 'string', description: `The whole page: every section of this URL extracted in the last day, assembled in page order, with a Download HTML button. Grows as more sections are extracted. Unlisted, not indexed, expires ${PREVIEW_TTL_DAYS} days after its last section was added` },
+        theme: { type: 'string', description: "light | dark: which one the returned code actually is. Measured from the page (its declared root theme, else the backgrounds the cascade resolved), never echoed from the request - so a theme the site cannot serve still reports what came back. A site that expresses themes only through a prefers-color-scheme media query returns its light branch unless theme=dark is passed" },
         assets: { description: 'Images/fonts the section references' },
         summary: { description: 'What was extracted, at a glance. styledCoverage (0-100) is the quality signal: the % of elements the cascade found styles for' },
-        hint: { type: 'string', description: 'Only present when the extraction looks degraded (client-rendered page, runtime-injected styles) - says what to do (the server has already tried a browser where one would help); on a render=true call the styles could not be resolved even in a browser, do not retry' },
+        hint: { type: 'string', description: 'Only present when the extraction looks degraded (client-rendered page, runtime-injected styles, or none of the page\'s stylesheets could be fetched) - says what happened and whether a retry can help (the server has already tried a browser where one would help). Failed stylesheets usually load on a retry a moment later; on a render=true call the styles could not be resolved even in a browser, so a retry does not help' },
         usage: OUT_USAGE,
         truncation_note: OUT_TRUNCATION
       },
@@ -144,7 +173,7 @@ const TOOLS = [
     title: 'Extract brand identity',
     endpoint: 'brand',
     description:
-      "Use when the user wants a site's brand: its colors, fonts, logo, theme or social links - 'what colors does stripe use', 'match this brand', 'build something in the style of X'. Returns role colors (primary, accent, background, text) as hex with human-readable names, the wider palette, fonts by role, logo candidates, social profiles, dark/light theme, and a 0-1 confidence score with `signals` explaining where the colors came from: read signals.explanation and tell the user whether they were declared by the site ('css-var'/'theme-color') or inferred from usage frequency ('usage', a guess) - never present inferred colors as the official palette. Not for: markup or layout (use extract_code) or the full token list (use extract_design_tokens).",
+      "Returns a site's brand: role colors (primary, accent, background, text) as hex with human-readable names, the wider palette, fonts by role, logo candidates, social profiles, dark/light theme, and a 0-1 confidence score. Use it when the user asks about a specific site's colors, fonts, logo, theme or social links - 'what colors does stripe use', 'match my client's brand'. `signals.explanation` says in one sentence whether the colors were declared by the site ('css-var'/'theme-color') or inferred from usage frequency ('usage': a guess, not the official palette). The logo is the site owner's trademark. Not for: markup or layout (extract_code) or the full token list (extract_design_tokens).",
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL, e.g. stripe.com' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -168,7 +197,7 @@ const TOOLS = [
         },
         fonts: { type: 'array', items: { type: 'string' } },
         typography: { type: 'object', description: 'Fonts split by role: primary, mono' },
-        logo: { type: ['string', 'null'], description: "The site's real logo when we found one: the wordmark from its header, read in a real browser and hosted by MiroMiro (permanent URL, safe to embed); otherwise its best declared icon. Show this one to the user." },
+        logo: { type: ['string', 'null'], description: "The site's real logo when we found one: the wordmark from its header, read in a real browser and hosted by MiroMiro (permanent URL, safe to embed); otherwise its best declared icon." },
         logoVariants: { type: 'object', description: "The header logo per background: onLight is the file for a light background, onDark for a dark one. A one-color logo gets a recolored copy for the other background; a multi-color one only has its original. null when no header logo was found." },
         logos: { type: 'array', description: "All logo/icon candidates, tagged by source: header (the wordmark, hosted, with background light|dark it is drawn for), icon, apple-touch-icon, mask-icon, og" },
         ogImage: { type: ['string', 'null'] },
@@ -180,14 +209,14 @@ const TOOLS = [
         confidence: { type: 'number', description: '0-1: how much the site declared vs how much was inferred' },
         signals: {
           type: 'object',
-          description: "WHY the result looks the way it does - the provenance behind `confidence`. Read `signals.explanation` and tell the user what it says instead of quoting the confidence number, which means nothing to them on its own. `primarySource` is the key field: 'css-var' or 'theme-color' means the site declared these colors and they are its real tokens; 'logo' means they were sampled from its logo; 'usage' means nothing was declared and the colors are a frequency-based GUESS - say so rather than presenting them as the brand's official palette.",
+          description: "WHY the result looks the way it does - the provenance behind `confidence`; `explanation` says it in one readable sentence, which carries more than the confidence number. `primarySource` is the key field: 'css-var' or 'theme-color' means the site declared these colors and they are its real tokens; 'logo' means they were sampled from its logo; 'usage' means nothing was declared and the colors are a frequency-based GUESS, not the brand's official palette.",
           properties: {
             primarySource: { type: ['string', 'null'], description: "css-var | theme-color | logo | cta | usage | null - where colors.primary came from (cta = its main buttons as rendered in a browser), strongest first. 'usage' is inferred, not declared." },
             declaredBackground: { type: 'boolean', description: 'The background role came from a declared CSS variable' },
             declaredText: { type: 'boolean', description: 'The text role came from a declared CSS variable' },
             declaredLogo: { type: 'boolean', description: 'A real logo was found, not just an og:image fallback' },
             fontsFound: { type: 'number', description: 'How many font families resolved from the CSS cascade' },
-            explanation: { type: 'string', description: 'One ready-to-relay sentence describing how much was declared vs inferred. Repeat this to the user when the extraction is uncertain.' }
+            explanation: { type: 'string', description: 'One plain sentence describing how much was declared vs inferred.' }
           }
         },
         usage: OUT_USAGE,
@@ -202,12 +231,12 @@ const TOOLS = [
     title: 'Extract design tokens',
     endpoint: 'extract',
     description:
-      "Use when the user wants a site's complete token system - every color, font family, size, weight, spacing value, radius, shadow, line height, gradient and breakpoint with usage counts - or a paste-ready :root block (format='css'), tailwind.config (format='tailwind') or W3C Design Tokens file (format='dtcg', for Style Dictionary / Figma variables). Returns values and counts only, not layout or which element uses what: if the user asked to rebuild or clone a section, use extract_code, which returns the markup with the values in place. A site shipping light and dark themes returns the union of both (see colorSchemes) - pick colors by role, not by frequency, and use extract_code with theme=dark for one theme on its own. Not for: a short brand summary (use extract_brand).",
+      "Returns a site's complete token system - every color, font family, size, weight, spacing value, radius, shadow, line height, gradient and breakpoint with usage counts - as JSON, a paste-ready :root block (format='css'), a tailwind.config (format='tailwind') or a W3C Design Tokens file (format='dtcg'). Use it when the user wants a specific site's design tokens or design system. Values and counts only, not layout or which element uses what: extract_code returns a section's markup with the values in place. A site shipping light and dark themes returns the union of both, unlabelled (see colorSchemes). Not for: a short brand summary (extract_brand).",
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: 'The website URL' },
-        format: { type: 'string', enum: ['json', 'css', 'tailwind', 'dtcg'], description: "Output shape (default json). 'dtcg' returns a W3C Design Tokens file." },
+        format: { type: 'string', enum: ['json', 'css', 'tailwind', 'dtcg'], description: "Output shape (default json). 'css'|'tailwind' return a paste-ready code block; 'dtcg' returns a standalone W3C Design Tokens file for Style Dictionary / Figma variables pipelines." },
         render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG
       },
       required: ['url']
@@ -227,7 +256,7 @@ const TOOLS = [
         lineHeights: countedList('value', 'Line heights'),
         gradients: { type: 'array', description: 'Gradients with type (linear/radial/conic) and count' },
         breakpoints: countedList('value', 'Responsive breakpoints from media queries'),
-        colorSchemes: { type: 'array', description: 'The colour schemes this page declares: ["light"] or ["light","dark"]. When both, the counts above are the union of the two themes and neither is labelled - pick colours by role, not by frequency, and use extract_code with theme=dark when you need one theme on its own' },
+        colorSchemes: { type: 'array', description: 'The colour schemes this page declares: ["light"] or ["light","dark"]. When both, the counts above are the union of the two themes and neither is labelled, so frequency does not tell the roles apart; extract_code with theme=dark returns one theme on its own' },
         summary: { type: 'object', description: 'Count per token group' },
         output: { type: 'string', description: "The paste-ready :root{} or tailwind.config block when format='css'|'tailwind'" },
         usage: OUT_USAGE,
@@ -242,7 +271,7 @@ const TOOLS = [
     title: "Get a site's DESIGN.md",
     endpoint: 'design-md',
     description:
-      "Use when the user wants a site's DESIGN.md - the open design-system file (Google's format) that coding agents such as Claude Code, Cursor, Codex, Google Stitch and Claude Design read to build in a given style - or asks to make their project, agent or app 'follow', 'use' or 'match' a website's design. Returns one markdown file: YAML front matter with the color, typography, rounded, spacing and component tokens (buttons with their hover and pressed states, cards, inputs), then Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Responsive and Do's and Don'ts. Measured on the live page in a real browser (headings, text colors, buttons, phone sizes) plus its stylesheets; values the page does not give are left out, never guessed. Save `designMd` as DESIGN.md in the project root exactly as returned. Not for: rebuilding a section (use extract_code) or every token with usage counts (use extract_design_tokens). 20 credits.",
+      "Returns a site's design as a DESIGN.md: the open DESIGN.md design-system file that coding agents (such as Claude Code) read to build in a given style. Use it when the user asks for a specific site's DESIGN.md, or wants their project to follow a site's design. `designMd` is one markdown file: YAML front matter with the color, typography, rounded, spacing and component tokens (buttons with their hover and pressed states, cards, inputs), then Overview, Colors, Typography, Layout, Elevation & Depth, Shapes, Components, Responsive and Do's and Don'ts. Measured on the live page in a real browser (headings, text colors, buttons, phone sizes) plus its stylesheets; values the page does not give are left out, never guessed. Not for: rebuilding a section (extract_code) or every token with usage counts (extract_design_tokens).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -256,7 +285,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         url: { type: 'string' },
-        designMd: { type: 'string', description: 'The complete DESIGN.md file. Save it as DESIGN.md as-is.' },
+        designMd: { type: 'string', description: 'The complete DESIGN.md file, never trimmed.' },
         theme: { type: 'string', description: 'light | dark: the theme the file describes' },
         note: { type: 'string', description: 'Present when only half the page could be read (the brand or the stylesheet), or when theme=dark was asked for a site with no dark theme: says what the file leaves out' },
         usage: OUT_USAGE
@@ -270,7 +299,7 @@ const TOOLS = [
     title: 'Extract images',
     endpoint: 'images',
     description:
-      "Use when the user wants the images from a page - photos, illustrations, backgrounds, favicon, social image - as resolved URLs tagged by source (img, srcset, picture, CSS background, favicon, og). A direct image-file URL comes back as the single result (source file). Not for: icons and vector logos (use extract_svgs) or fonts (use extract_fonts). If images are mounted by JavaScript, call again with render=true (+5 credits).",
+      `Returns the images a page uses - photos, illustrations, backgrounds, favicon, social image - as resolved URLs tagged by source (img, srcset, picture, CSS background, favicon, og). Use it when the user wants the images of a specific page. A URL that is itself an image file comes back as the single result (source file). Images a JavaScript app mounts at runtime need render=true (+${RENDER_SURCHARGE} credits). ${RIGHTS_MEDIA} Not for: icons and vector logos (extract_svgs) or fonts (extract_fonts).`,
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -305,7 +334,7 @@ const TOOLS = [
     title: 'Extract SVGs',
     endpoint: 'svg',
     description:
-      "Use when the user wants a site's icons or vector logos: inline SVGs as paste-ready markup plus external .svg file URLs. Not for: raster images (use extract_assets). If icons are mounted by JavaScript, call again with render=true (+5 credits).",
+      `Returns a page's icons and vector logos: inline SVGs as paste-ready markup plus external .svg file URLs. Use it when the user wants the icons or logo of a specific site. Icons a JavaScript app mounts at runtime need render=true (+${RENDER_SURCHARGE} credits). Logos are the site owner's trademarks and icons may carry their own license: returned for reference, or for sites the user owns or is licensed to use. Not for: raster images (extract_assets).`,
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -340,7 +369,7 @@ const TOOLS = [
     title: 'Extract fonts',
     endpoint: 'fonts',
     description:
-      "Use when the user asks which fonts a site uses or wants to match its typography: every @font-face file with family/weight/style/format, Google Fonts links and preloads, grouped per family in `families` (pass fields='families' for just that). On a type-foundry site the families served are demo cuts (subset, features stripped), flagged demo:true with a note - pass that on, they are not the usable typeface. Not for: colors (use extract_brand) or code (use extract_code).",
+      "Returns the fonts a page uses: every @font-face file with family/weight/style/format, Google Fonts links and preloads, grouped per family in `families` (fields='families' returns just that). Use it when the user asks which fonts a specific site uses or wants to match its typography. Font files are licensed by their foundries: the URLs identify the typeface and are returned for reference, or for sites the user owns or is licensed to use (Google Fonts are open-licensed). On a type-foundry site the families served are demo cuts (subset, features stripped), flagged demo:true with a note: not the usable typeface. Not for: colors (extract_brand) or code (extract_code).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -386,7 +415,7 @@ const TOOLS = [
         },
         googleFontsLinks: { type: 'array', items: { type: 'string' } },
         count: { type: 'number' },
-        note: { type: 'string', description: 'Only present when demo/trial families were found - tell the user, these files are subset and feature-stripped, not the usable typeface' },
+        note: { type: 'string', description: 'Only present when demo/trial families were found: these files are subset and feature-stripped, not the usable typeface' },
         usage: OUT_USAGE,
         truncation_note: OUT_TRUNCATION
       },
@@ -399,7 +428,7 @@ const TOOLS = [
     title: 'Extract Lottie animations',
     endpoint: 'lottie',
     description:
-      "Use when the user wants a site's Lottie or animation JSON files. Most Lotties are injected at runtime, so pass render=true (+5 credits) when the static call finds none.",
+      `Returns a page's Lottie or animation JSON files. Use it when the user wants the animations of a specific site. Most Lotties are injected at runtime: when the static call finds none, render=true (+${RENDER_SURCHARGE} credits) finds those. ${RIGHTS_MEDIA}`,
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -434,7 +463,7 @@ const TOOLS = [
     title: 'Extract videos',
     endpoint: 'videos',
     description:
-      'Use when the user wants the videos on a page: <video>/<source> files, og:video, YouTube/Vimeo/Wistia/Loom embeds and direct video links, each tagged by source with a poster when declared. `source: "embed"` is a player page, not a downloadable file; a direct video-file URL comes back as the single result (source file). A YouTube, Vimeo, TikTok, Dailymotion or Loom video URL is answered from the URL alone with its player embed (source platform, no fetch, never pass render for these) - tell the user the file itself cannot be downloaded through MiroMiro. Most other players mount with JavaScript: if the result is thin or empty, call again with render=true (+5 credits).',
+      `Returns the videos on a page: <video>/<source> files, og:video, YouTube/Vimeo/Wistia/Loom embeds, direct video links and the JSON-LD VideoObject a page declares (\`source: "structured-data"\`, how news sites describe a JS-mounted video), each tagged by source with a poster when declared. Use it when the user wants the videos of a specific page. \`source: "embed"\` is a player page, not a downloadable file; a URL that is itself a video file comes back as the single result (source file). A YouTube, Vimeo, TikTok, Dailymotion or Loom video URL is answered from the URL alone with its player embed (\`source: "platform"\`, no fetch, render has no effect): the file itself is not downloadable through MiroMiro. When any other page loads a JS player and declares nothing else, the \`hint\` names the player and render=true (+${RENDER_SURCHARGE} credits) reads it. ${RIGHTS_MEDIA}`,
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -470,7 +499,7 @@ const TOOLS = [
     title: 'Extract audio',
     endpoint: 'audio',
     description:
-      'Use when the user wants the audio files on a page: <audio>/<source> files, og:audio, podcast enclosures and download links, each tagged by source; a direct audio-file URL comes back as the single result (source file). If a JavaScript player mounts the audio at runtime, call again with render=true (+5 credits).',
+      `Returns the audio files on a page: <audio>/<source> files, og:audio, podcast enclosures and download links, each tagged by source. Use it when the user wants the audio of a specific page. A URL that is itself an audio file comes back as the single result (source file). Audio a JavaScript player mounts at runtime needs render=true (+${RENDER_SURCHARGE} credits). ${RIGHTS_MEDIA}`,
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The website URL' }, render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG },
@@ -505,7 +534,7 @@ const TOOLS = [
     title: 'List a website\'s pages',
     endpoint: 'site/pages',
     description:
-      "Use when the user wants a whole website (or several of its pages) as code, or asks which pages a site has. Free on every plan (0 credits). Returns every page found (from the sitemap, else the homepage links), split into `pages` with their own layout (home, pricing, about...) and `templates`: groups of pages that share one layout (blog post x62, product x24) with example URLs - extracting one example gives that layout. `suggested` covers every layout once. Show the user the list and ask which pages they want before extracting anything: say how many pages and templates there are and what extract_page costs (`creditsPerPage` credits per page). Never extract every page of a big site unprompted. Then call extract_page once per chosen page. If the result has `premium`, the user's plan does not include whole-site extraction: tell them `premium.reason` and give them `premium.upgradeUrl`; single sections still work with extract_code.",
+      "Lists a website's pages. Use it when the user wants several pages of their own or a client's site as code (for example to move it to a new stack), or asks which pages a site has. Returns every page found (from the sitemap, else the homepage links), split into `pages` with their own layout (home, pricing, about...) and `templates`: groups of pages that share one layout (blog post x62, product x24) with example URLs - extracting one example gives that layout. `suggested` covers every layout once. extract_page then extracts one page at a time and costs `creditsPerPage` credits per page, so the pages to extract are worth confirming with the user before spending credits on many. On a plan without whole-site extraction the result carries `premium` { reason, upgradeUrl }; single sections still work with extract_code.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -519,16 +548,16 @@ const TOOLS = [
         url: { type: 'string' },
         source: { type: 'string', description: 'sitemap | links - where the page list came from' },
         totalPages: { type: 'number' },
-        summary: { type: 'string', description: 'The scan in one sentence - a good opening for your reply' },
+        summary: { type: 'string', description: 'The scan in one sentence' },
         pages: { type: 'array', description: 'Pages with their own layout', items: { type: 'object', properties: { url: { type: 'string' }, path: { type: 'string' } } } },
         templates: {
           type: 'array',
-          description: 'Groups of pages sharing one layout, biggest first. A guess from the URLs - check an example before promising the user the layouts are identical',
+          description: 'Groups of pages sharing one layout, biggest first. Grouped from the URL patterns, so the pages in a group very likely share a layout but are not guaranteed to',
           items: { type: 'object', properties: { name: { type: 'string' }, pattern: { type: 'string' }, count: { type: 'number' }, examples: { type: 'array', items: { type: 'string' } } } }
         },
         suggested: { type: 'array', items: { type: 'string' }, description: 'Unique pages + one example per template: every layout on the site once' },
         creditsPerPage: { type: 'number', description: 'What extract_page charges per page' },
-        premium: { type: 'object', description: 'Present when the plan does not include whole-site extraction: reason (relay it) and upgradeUrl' },
+        premium: { type: 'object', description: 'Present when the plan does not include whole-site extraction: { included: false, reason, upgradeUrl }' },
         truncated: { type: 'boolean' },
         usage: OUT_USAGE
       },
@@ -541,7 +570,7 @@ const TOOLS = [
     title: 'Extract a whole page as code',
     endpoint: 'site/page',
     description:
-      "Use after list_site_pages, or when the user wants one complete page (not a single section) as code. Returns every section of the page top to bottom as code in the requested framework, plus `pagePreviewUrl`: the whole page assembled, with a Download HTML button. Flat credits per page (see usage.creditsSpent), whatever its length; a page already extracted in the last 24 hours is free. Paid plans only: on a free plan this returns an error explaining why - relay it and point the user to extract_code for single sections. Call it once per page the user picked, one at a time, and tell them how many are left as you go. If `complete` is false, call again with the same url: the done sections come from cache and the page is not charged again. Build on each section's `code` the same way as extract_code's (never regenerate it), and give the user `pagePreviewUrl` for every page.",
+      `Turns one complete page into code: every section top to bottom in the requested framework, plus \`pagePreviewUrl\`, the whole page assembled with a Download HTML button. Use it after list_site_pages, or when the user wants a whole page (not a single section) as code - typically to move their own or a client's site to a new stack. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Paid plans only: on a free plan it returns a \`site_requires_plan\` error with \`reason\` and \`upgradeUrl\`; extract_code works on every plan. If \`complete\` is false, calling again with the same url finishes the page: the done sections come from cache and the page is not charged again. Each section's \`code\` is the same as extract_code returns.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -558,7 +587,7 @@ const TOOLS = [
         framework: { type: 'string' },
         complete: { type: 'boolean', description: 'False when the page had more sections than fit in one call - call again with the same url (free) to finish' },
         sectionCount: { type: 'number' },
-        pagePreviewUrl: { type: 'string', description: 'The whole page assembled in order, with a Download HTML button. Give it to the user' },
+        pagePreviewUrl: { type: 'string', description: `The whole page assembled in order, with a Download HTML button. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
         sections: {
           type: 'array',
           description: 'Every section, top to bottom',
@@ -577,6 +606,29 @@ const TOOLS = [
 // Where a plan-feature 402 (whole-site extraction on a free key) points the
 // user - same URL the remote server uses for non-ChatGPT clients.
 const PACKS_URL = 'https://miromiro.app/api/dashboard/profile?tab=billing'
+const PRICING_URL = 'https://miromiro.app/api/pricing'
+
+// A plan or credit limit as data: `code` (the API's error code), `reason` in
+// plain words, and the link that fixes it - the shape the remote server
+// returns (errorResult/quotaWall) instead of an error text that scripts the
+// assistant's reply. No account lookup here: only what the API's 402/429 says.
+const errorResult = (error) => ({ isError: true, content: [{ type: 'text', text: JSON.stringify({ error }) }] })
+
+function limitError(err) {
+  const msg = err.apiMessage || ''
+  const code = err.apiCode || (err.status === 402
+    ? 'billing_issue'
+    : /key limit/i.test(msg) ? 'key_limit_reached' : /quota|allowance/i.test(msg) ? 'quota_exceeded' : 'rate_limited')
+  if (code === 'rate_limited') {
+    return { code, reason: `${msg} This is the per-minute rate limit, not the credit quota. Paid plans have higher limits.`, retryable: true, pricingUrl: PRICING_URL }
+  }
+  if (code === 'key_limit_reached') {
+    return { code, reason: `${msg} The account owner can raise this key's monthly limit in the dashboard.`, retryable: false }
+  }
+  // The API's message can carry a signed one-click top-up link (no login).
+  const topUpUrl = msg.match(/https:\/\/miromiro\.app\/api\/topup-link\/[A-Za-z0-9_-]+/)?.[0]
+  return { code, reason: msg, retryable: false, upgradeUrl: PACKS_URL, ...(topUpUrl ? { topUpUrl } : {}) }
+}
 
 // Query params a tool may forward to the API, beyond `url`. Anything else in the
 // tool arguments is ignored, so a hallucinated param can't reach the endpoint.
@@ -598,6 +650,8 @@ async function fetchApi(endpoint, q) {
     const err = new Error(`MiroMiro API ${res.status}: ${msg}`)
     err.status = res.status
     err.apiMessage = String(msg)
+    // The API's machine-readable error code (apiErrorCode in apiEndpoint.ts).
+    err.apiCode = isJson && body?.data?.code ? String(body.data.code) : null
     throw err
   }
   return { body, isJson }
@@ -621,8 +675,8 @@ async function callApi(endpoint, args) {
     q.delete('section')
     result = await fetchApi(endpoint, q)
     note = `The requested ${asked} was not found on this page, so the auto-detected hero was returned instead. ` +
-      'Pick the part the user wants from `sections` (call again with its selector) or pass section=' +
-      `${NAMED_SECTIONS.filter(s => s !== 'hero').join('|')}. Tell the user which section you returned.`
+      'The sections this page does have are in `sections`, each with its selector; the named sections are section=' +
+      `${NAMED_SECTIONS.filter(s => s !== 'hero').join('|')}.`
   }
   const { body, isJson } = result
   // Compact JSON: pretty-printing spends ~30% more model context on whitespace.
@@ -636,18 +690,23 @@ async function callApi(endpoint, args) {
 const PROMPT_URL_ARG = { name: 'url', description: 'The website URL, e.g. stripe.com', required: true }
 const PROMPTS = [
   {
-    name: 'clone_section',
-    title: 'Clone a section of a live site',
-    description: 'Rebuild a section of a real website (hero by default) as paste-ready code in the framework you use, with its real colors, fonts and spacing.',
+    // clone_section until 0.12.1: the Claude directory review asked for
+    // study / migrate wording over clone / copy. `aliases` are earlier names
+    // prompts/get still answers to, so saved slash commands keep working.
+    name: 'rebuild_section',
+    aliases: ['clone_section'],
+    title: 'Rebuild a section as code',
+    description: 'A section of a live page (hero by default) - your own site, a client\'s, or a design you are studying - as code in the framework you use, with its measured colors, fonts and spacing.',
     arguments: [
       PROMPT_URL_ARG,
       { name: 'section', description: `Which part: ${NAMED_SECTIONS.join(', ')} (default hero)` },
       { name: 'framework', description: 'tailwind (default), html, jsx, vue, elementor or shopify' }
     ],
     render: ({ url, section, framework }) =>
-      `Rebuild the ${section || 'hero'} section of ${url} as ${framework || 'tailwind'} code I can paste into my project. ` +
+      `Rebuild the ${section || 'hero'} section of ${url} as ${framework || 'tailwind'} code for my project. ` +
       `Call extract_code with url="${url}"${section ? `, section="${section}"` : ''}${framework ? `, framework="${framework}"` : ''} ` +
-      'and adapt the result: keep its real colors, fonts, spacing and copy, fix anything that is clearly page-specific, and tell me which theme (light or dark) the extraction returned. ' +
+      'and adapt the result: keep its real colors, fonts and spacing, fix anything that is clearly page-specific, and tell me which theme (light or dark) the extraction returned. ' +
+      'The copy text, logos and images belong to the site owner: unless this is my site or a client\'s, mark them as placeholders for my own content. ' +
       'If the result carries a hint, follow it. Then list the other sections the page has in case I want one of those next.'
   },
   {
@@ -676,33 +735,33 @@ const PROMPTS = [
 ]
 
 // Server-level guidance, sent once at initialize. Mirrors the `instructions`
-// string the remote server (miromiro.app/mcp) returns, so a stdio client gets
-// the same steering as a hosted one — chiefly: explain results, don't just dump
-// them, and never present inferred brand colors as declared ones.
+// string the remote server (miromiro.app/mcp) returns: what the server does
+// and the tasks it serves, then how calls behave. Since the Claude directory
+// review (2026-11-28) it describes and never directs: no orders to the
+// assistant, a trigger narrowed to a specific site the user names, and the
+// rights note the listing carries. (The remote's "and often `next`" clause is
+// left out: this server's results carry no `next`.)
 const INSTRUCTIONS =
-  'Use MiroMiro when the user wants anything from a real, live website\'s design: rebuild, clone, copy or ' +
-  'restyle a section, or "make mine look like X" (extract_code); its brand colors, fonts and logo (extract_brand); ' +
-  'its complete design-token set as CSS variables or a W3C tokens file (extract_design_tokens); or its images, ' +
-  'SVG icons, font files, videos, audio or Lottie files (the extract_* asset tools). Any public URL works, no setup. ' +
-  'Not for: general web scraping or search, page text, pages behind a login, or CSS questions with no specific site. ' +
-  'How to call: give extract_code the URL plus section=hero|header|footer|pricing|features|testimonials|faq|cta when ' +
-  'the user named a part of the page; never invent a CSS selector (a miss falls back to the hero with a `note`). Every ' +
-  'result lists the page\'s other `sections` with ready selectors for follow-ups. Static HTML+CSS is read by default: when a result is thin, carries a ' +
-  '`hint`, or a 403 target_blocked comes back, retry the SAME url with render=true (+5 credits) before telling the ' +
-  'user a site cannot be extracted. Theme: a site with a prefers-color-scheme dark variant returns its light branch ' +
-  'by default; pass theme=dark to extract_code for the dark version and report the `theme` field you actually got. ' +
-  'For WordPress/Elementor or Shopify users, extract_code framework=elementor|shopify returns an importable template (.json) or theme section (.liquid) instead of component code. ' +
-  'extract_design_tokens returns values and counts, not layout - not a substitute for extract_code on a rebuild; ' +
-  'format=dtcg gives a W3C Design Tokens file. Explain results, do not dump them: extract_brand\'s ' +
-  'signals.explanation says whether the colors were declared by the site or inferred (primarySource "usage" = a ' +
-  'guess) - repeat it to the user. extract_code is the exception to "explain, do not dump": build on its `code` instead of regenerating it ' +
-  '(make it better to use where it can be - clear names, reusable components with props, shorter code without redundant wrappers or duplicated classes, the user theme tokens - as long as it renders the same: copy every className exactly and never change a value; leave clean code as it is; a rewrite loses the fidelity; Elementor/Shopify files stay unedited) and give them `downloadUrl` (the code as returned, as a file in their format) and `previewUrl` (that code rendered, to compare against). When rebuilding a whole page, extract each section and give them `pagePreviewUrl`: every section extracted so far, assembled in page order, also downloadable. ' +
-  'Whole website: list_site_pages(url) lists every page grouped by layout (free) - show the user and ask which pages, then extract_page(url) per page (paid plans; flat credits per page, every section plus pagePreviewUrl). ' +
-  'Rendered calls accept screenshot=true for a public image URL of the page. ' +
-  'fresh=true bypasses the 24h cache. Every result carries `usage` (`remaining` = every credit left, credit pack included; `packCredits` = the never-expiring pack part when the account holds one).'
+  'MiroMiro reads the design of a specific public web page the user names. ' +
+  'extract_code: one section (hero, header, footer, pricing, features, testimonials, faq, cta) as Tailwind, HTML, React or Vue, ' +
+  'or as an Elementor template / Shopify theme section (framework=elementor|shopify). ' +
+  'list_site_pages (free) and extract_page (paid plans): a site\'s pages, then one whole page as code. ' +
+  'extract_brand: colors, fonts, logo. extract_design_tokens: every token as JSON, CSS variables, Tailwind config or W3C tokens. ' +
+  'extract_design_md: the site\'s design as a DESIGN.md file. ' +
+  'extract_assets, extract_svgs, extract_fonts, extract_videos, extract_audio, extract_lottie: the media a page uses, as URLs. ' +
+  'Typical uses: studying how a design is built, moving your own or a client\'s site to a new stack, matching a client\'s brand. ' +
+  'Not for: web search or general scraping, page text, pages behind a login, or design questions with no specific site. ' +
+  `${RIGHTS_CONTENT} ` +
+  'section= names a part of the page; selector= takes a selector from a previous result\'s `sections` (a miss returns the hero with a `note`). ' +
+  'extract_code always reads the page in a real browser. The other tools read static HTML and fall back to a browser by themselves (usage.autoRender); ' +
+  `render=true (+${RENDER_SURCHARGE} credits) forces it, for media that load on scroll. ` +
+  'theme=dark selects a dark scheme where the site has one; `theme` reports which one came back. ' +
+  `Preview pages (previewUrl, pagePreviewUrl) are unlisted and expire after ${PREVIEW_TTL_DAYS} days; screenshots (screenshot=true) are deleted after 7 days. ` +
+  'Results carry `usage` (credits spent and left). ' +
+  'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.12.0' },
+  { name: 'miromiro', version: '0.12.1' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 
@@ -711,7 +770,7 @@ server.setRequestHandler(ListPromptsRequestSchema, async () => ({
 }))
 
 server.setRequestHandler(GetPromptRequestSchema, async (req) => {
-  const prompt = PROMPTS.find(p => p.name === req.params.name)
+  const prompt = PROMPTS.find(p => p.name === req.params.name || p.aliases?.includes(req.params.name))
   if (!prompt) throw new Error(`Unknown prompt: ${req.params.name}`)
   const args = req.params.arguments || {}
   const missing = prompt.arguments.filter(a => a.required && !args[a.name])
@@ -723,10 +782,10 @@ server.setRequestHandler(GetPromptRequestSchema, async (req) => {
 })
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: TOOLS.map(({ name, title, description, inputSchema, outputSchema }) => ({
+  tools: TOOLS.map(({ name, title, endpoint, description, inputSchema, outputSchema }) => ({
     name,
     title,
-    description,
+    description: [description, costLine(endpoint)].filter(Boolean).join(' '),
     inputSchema,
     ...(outputSchema ? { outputSchema } : {}),
     annotations: { title, ...TOOL_ANNOTATIONS }
@@ -764,15 +823,19 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     return { content: [{ type: 'text', text: out }], structuredContent: structured }
   } catch (err) {
     // Whole-site extraction on a plan without it: not a billing failure, a
-    // feature the plan lacks - relay the reason, keep single sections open.
-    // Mirrors the remote server's callTool.
+    // feature the plan lacks - single sections stay open. Mirrors the remote
+    // server's callTool.
     if (err.status === 402 && /whole website/i.test(err.apiMessage || '')) {
-      const msg = err.apiMessage.replace(/\s*Upgrade or add credits:.*$/i, '')
-      return {
-        isError: true,
-        content: [{ type: 'text', text: `MiroMiro: ${msg} Upgrade or add credits: ${PACKS_URL}. Tell the user this in plain words, then offer extract_code for the sections they want most (it works on their plan). Do not retry extract_page.` }]
-      }
+      return errorResult({
+        code: 'site_requires_plan',
+        reason: err.apiMessage.replace(/\s*Upgrade or add credits:.*$/i, ''),
+        retryable: false,
+        upgradeUrl: PACKS_URL,
+        worksOnThisPlan: ['extract_code', 'list_site_pages']
+      })
     }
+    // Other plan and credit limits come back as a structured error too.
+    if (err.status === 402 || err.status === 429) return errorResult(limitError(err))
     return { isError: true, content: [{ type: 'text', text: String(err.message || err) }] }
   }
 })

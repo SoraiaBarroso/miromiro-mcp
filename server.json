@@ -1,7 +1,25 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "app.miromiro/miromiro",
+  "title": "MiroMiro",
   "description": "Turn any live website into brand colors, fonts, design tokens, SVGs, Lottie and paste-ready code.",
+  "websiteUrl": "https://miromiro.app/api/mcp",
+  "icons": [
+    {
+      "src": "https://miromiro.app/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ]
+    },
+    {
+      "src": "https://miromiro.app/logo2.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/SoraiaBarroso/miromiro-mcp",
     "source": "github"
@@ -19,7 +37,9 @@
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "miromiro-mcp",
       "version": "0.12.1",
-      "transport": { "type": "stdio" },
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
         {
           "name": "MIROMIRO_API_KEY",

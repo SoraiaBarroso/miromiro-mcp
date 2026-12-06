@@ -60,10 +60,12 @@ Match the user's project, don't default blindly:
   editor. Not in a Custom Liquid block - that block is capped at 50 KB and cannot hold the
   section's schema.
 
-Elementor and Shopify output arrives as one styled HTML block, edited as code rather than
-as native widgets, with responsive and hover styles included and the CSS scoped so it
-cannot clash with the theme. Hand the file over complete and unmodified; `css` is null
-because the file already carries its styles.
+Elementor output arrives as native containers and widgets the user edits in the Elementor
+panel, with tablet and mobile values (`builder.mode` is `editable`; `html` means it fell back
+to one HTML widget). Shopify output arrives as one styled HTML block, edited as code, with
+responsive and hover styles included and the CSS scoped so it cannot clash with the theme.
+Hand either file over complete and unmodified; `css` is null because the file already
+carries its styles.
 
 For tailwind, jsx and vue, the `css` field may also carry the section's `@keyframes` — add
 those to the project's global stylesheet or the animations silently do nothing.

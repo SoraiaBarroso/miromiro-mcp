@@ -51,10 +51,13 @@ edited or shortened file fails to import. Save it as `<site>-<section>.json`.
 
 ## 4. Set expectations
 
-- The section arrives as **one styled HTML block**, edited as code, not as separate native
-  Elementor widgets. Text and images are changed in that block's HTML.
-- Responsive and hover styles are included, and the CSS is scoped so it cannot clash with
-  the theme.
+- The section arrives as **native Elementor containers and widgets** (Heading, Text Editor,
+  Button, Image), measured at desktop, tablet and phone width, so text, images, colors and
+  spacing are changed in the Elementor panel. Icons and shapes with no matching widget come
+  as small HTML widgets in place. `builder.mode` in the result says `editable`; `html` means
+  the section was too large and arrived as one styled HTML widget instead.
+- Hover styles are kept as Elementor hover settings, and responsive values as Elementor's own
+  tablet and mobile settings.
 - The text and images belong to the site it came from. Unless it is the user's own site,
   tell them to replace the copy, logo and photos with their own before publishing.
 

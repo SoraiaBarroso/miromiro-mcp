@@ -86,7 +86,7 @@ claude mcp add miromiro -s user \
 
 | Tool | What it returns | Credits |
 |---|---|---|
-| `extract_code` | A section of a live page as a paste-ready component (Tailwind, HTML+CSS, JSX or Vue) or an importable Elementor template / Shopify section, plus the tokens it uses - start here to study a design or move your own or a client's site to a new stack | 10 |
+| `extract_code` | A section of a live page as a paste-ready component (Tailwind, HTML+CSS, JSX or Vue) or an importable Elementor template (native containers and widgets) / Shopify section, plus the tokens it uses - start here to study a design or move your own or a client's site to a new stack | 10 |
 | `extract_brand` | Named color roles (primary/accent/background/text), palette, fonts split by role, logo, social profiles, a 0-1 confidence score, and `signals` explaining where the colors came from (declared tokens vs inferred) | 10 |
 | `extract_design_tokens` | Full token system with usage counts; `format: css` or `tailwind` for paste-ready output, `dtcg` for a W3C Design Tokens file (Style Dictionary / Figma variables) | 10 |
 | `extract_design_md` | The site's design as a DESIGN.md - the open design-system file coding agents read to build in a given style. Measured on the live page in a real browser (buttons with hover states, text colors, phone sizes); `theme: "dark"` for the dark theme; `designMd` is the complete file | 20 |

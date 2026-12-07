@@ -232,7 +232,7 @@ const TOOLS = [
     title: 'Extract design tokens',
     endpoint: 'extract',
     description:
-      "Returns a site's complete token system - every color, font family, size, weight, spacing value, radius, shadow, line height, gradient and breakpoint with usage counts - as JSON, a paste-ready :root block (format='css'), a tailwind.config (format='tailwind') or a W3C Design Tokens file (format='dtcg'). Use it when the user wants a specific site's design tokens or design system. Values and counts only, not layout or which element uses what: extract_code returns a section's markup with the values in place. A site shipping light and dark themes returns the union of both, unlabelled (see colorSchemes). Not for: a short brand summary (extract_brand).",
+      "Returns a site's complete token system - every color, font family, size, weight, spacing value, radius, shadow, line height, gradient and breakpoint with usage counts - as JSON, a paste-ready :root block (format='css'), a tailwind.config (format='tailwind') or a W3C Design Tokens file (format='dtcg'). Use it when the user wants a specific site's design tokens or design system. `colorRoles` names the main colors (primary, accent, background, text) and its `source` says whether primary was declared by the site ('css-var'/'theme-color') or inferred from usage ('usage', a guess); the css, tailwind and dtcg formats carry the same names (--color-primary, colors.primary, color.primary) ahead of the numbered palette. Values and counts only, not layout or which element uses what: extract_code returns a section's markup with the values in place. A site shipping light and dark themes returns the union of both, unlabelled (see colorSchemes). Not for: a short brand summary with logo and fonts (extract_brand).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -258,6 +258,19 @@ const TOOLS = [
         gradients: { type: 'array', description: 'Gradients with type (linear/radial/conic) and count' },
         breakpoints: countedList('value', 'Responsive breakpoints from media queries'),
         colorSchemes: { type: 'array', description: 'The colour schemes this page declares: ["light"] or ["light","dark"]. When both, the counts above are the union of the two themes and neither is labelled, so frequency does not tell the roles apart; extract_code with theme=dark returns one theme on its own' },
+        colorRoles: {
+          type: 'object',
+          description: "The main colors by role, worked out from the site's CSS variables, its theme-color and usage. source says where primary came from: 'css-var' or 'theme-color' (declared by the site, its real tokens) or 'usage' (the strong color painted most - a guess, not the official palette). declared says whether background and text came from CSS variables. extract_brand also samples the logo and the rendered buttons, so it is the stronger read of a brand color.",
+          properties: {
+            primary: { type: ['string', 'null'] },
+            accent: { type: ['string', 'null'] },
+            background: { type: ['string', 'null'] },
+            text: { type: ['string', 'null'] },
+            theme: { type: 'string', enum: ['light', 'dark'] },
+            source: { type: ['string', 'null'], enum: ['css-var', 'theme-color', 'usage', null] },
+            declared: { type: 'object', properties: { background: { type: 'boolean' }, text: { type: 'boolean' } } }
+          }
+        },
         summary: { type: 'object', description: 'Count per token group' },
         output: { type: 'string', description: "The paste-ready :root{} or tailwind.config block when format='css'|'tailwind'" },
         usage: OUT_USAGE,
@@ -762,7 +775,7 @@ const INSTRUCTIONS =
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.12.2' },
+  { name: 'miromiro', version: '0.12.3' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 

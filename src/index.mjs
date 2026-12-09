@@ -238,6 +238,7 @@ const TOOLS = [
       properties: {
         url: { type: 'string', description: 'The website URL' },
         format: { type: 'string', enum: ['json', 'css', 'tailwind', 'dtcg'], description: "Output shape (default json). 'css'|'tailwind' return a paste-ready code block; 'dtcg' returns a standalone W3C Design Tokens file for Style Dictionary / Figma variables pipelines." },
+        merge: { type: 'boolean', description: "Fold near-identical colors (#777, #787878, rgb(119,119,119)) into the most-used one. Never merges across a WCAG contrast line (3:1, 4.5:1, 7:1) or a different opacity. Each kept color lists what it absorbed in `merged`; summary.mergedColors counts them. Same cost. Use it when the user wants a clean palette rather than every value the CSS typed." },
         render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG
       },
       required: ['url']
@@ -646,7 +647,7 @@ function limitError(err) {
 
 // Query params a tool may forward to the API, beyond `url`. Anything else in the
 // tool arguments is ignored, so a hallucinated param can't reach the endpoint.
-const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg']
+const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg', 'merge']
 
 // A selector/section that matched nothing. The API answers 404 (free); the
 // stdio server then falls back to the hero so the agent gets the `sections`
@@ -775,7 +776,7 @@ const INSTRUCTIONS =
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.12.3' },
+  { name: 'miromiro', version: '0.12.4' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 

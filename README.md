@@ -8,6 +8,20 @@ MCP server for the [MiroMiro](https://miromiro.app/api) design-extraction API. G
 
 Works with Claude (web, desktop, Claude Code), ChatGPT, Cursor, Windsurf, Codex, and any MCP client.
 
+## What you can do with it
+
+| You want to | Ask your agent | Tool |
+|---|---|---|
+| Extract design tokens from a website: colors, fonts, spacing, radii, shadows, as CSS variables, a Tailwind config or W3C DTCG JSON | "Extract the design tokens from wordpress.org as DTCG" | `extract_design_tokens` |
+| Turn a section of a live website into React, Tailwind, Vue or HTML | "Rebuild the pricing section of example.com in React" | `extract_code` |
+| Convert a website section to an Elementor template or a Shopify section | "Get the hero of example.com as an Elementor template" | `extract_code` (`framework`) |
+| Get a site's brand colors, fonts and logo | "What are acme.com's brand colors and fonts?" | `extract_brand` |
+| Write a DESIGN.md from a live website | "Write a DESIGN.md from linear.app" | `extract_design_md` |
+| Download a site's SVG icons, images, fonts, videos or Lottie files | "Get every SVG icon on stripe.com" | `extract_svgs`, `extract_assets`, `extract_fonts`, `extract_videos`, `extract_lottie` |
+| Move a whole website to a new stack, page by page | "List the pages of example.com, then rebuild the homepage in Next.js" | `list_site_pages`, `extract_page` |
+
+[Tools](#tools) has every argument and its cost; the design tokens example below shows a real result.
+
 ## Claude Code plugin
 
 Install as a plugin to get the tools plus five skills that teach Claude when to reach for
@@ -100,6 +114,59 @@ claude mcp add miromiro -s user \
 | `extract_page` | A whole page as code: every section top to bottom in the framework you ask for, plus `pagePreviewUrl` (the page assembled, with a Download HTML button). Paid plans, credit packs and AppSumo only | 30 per page |
 
 All tools are read-only and retry-safe. Identical calls within 24 hours are served from cache for free, and failed calls are never billed.
+
+### Extract design tokens from a website
+
+Ask "extract the design tokens from wordpress.org" and the agent calls `extract_design_tokens`. This is the real result with `format: "css"` and `merge: true` (trimmed):
+
+```css
+/* Design tokens extracted from https://wordpress.org via the MiroMiro API */
+:root {
+  /* Color roles */
+  --color-primary: #3858e9; /* Inferred: the strong color the stylesheet uses most. Check it against the logo. */
+  --color-accent: #0757fe; /* Inferred: the next strong color after primary. */
+  --color-background: #ffffff; /* Inferred from the most-used light and dark colors. */
+  --color-text: #000000; /* Inferred from the most-used light and dark colors. */
+  /* Colors, most-used first */
+  --color-gray-900: #1e1e1e;
+  --color-gray-100: #eeeeee;
+  --color-gray-300: #d9d9d9;
+  --color-gray-700: #40464d;
+  --color-red-600: #e21b24;
+  --color-green-400: #1bd760;
+  /* ... fonts, font sizes, spacing, radii, shadows */
+}
+```
+
+What `merge: true` does:
+
+- **Folds near-identical colors into the most-used one.** `#fff`, `#ffffff` and `rgb(255, 255, 255)` become one color, and so do greys you can't tell apart. On wordpress.org that takes 158 values down to 130.
+- **Never merges across a contrast line.** `#767676` on white passes WCAG AA (4.54:1) and `#777777` fails it (4.48:1), so they stay two colors even though they look the same. The same goes for the 3:1 and 7:1 lines, against white and against black.
+- **Names each color on the Tailwind v4 scale** (`gray-300`, `blue-600`) instead of numbering them, using the lightness of each color family in Tailwind's own palette.
+- Reads hex, `rgb()`, `hsl()`, named colors, and the `lab()` and `oklch()` values Tailwind v4 sites use. Values built from CSS variables (`hsla(var(--x), .5)`) pass through as written.
+
+The other formats carry the same names: `format: "tailwind"` gives a `tailwind.config` (`brand-gray-300`, so it doesn't clash with Tailwind's own grays), `format: "dtcg"` a W3C Design Tokens file for Style Dictionary or a Figma variables importer (trimmed):
+
+```json
+{
+  "color": {
+    "$type": "color",
+    "primary": { "$value": "#3858e9", "$description": "Inferred: the strong color the stylesheet uses most. Check it against the logo." },
+    "gray": {
+      "300": { "$value": "#d9d9d9", "$description": "Used 6x on the page." },
+      "900": { "$value": "#1e1e1e", "$description": "Used 8x on the page." }
+    }
+  }
+}
+```
+
+Without an agent, it's one REST call (free key, 300 credits a month, 10 per site):
+
+```bash
+curl -H "Authorization: Bearer mm_live_your_key"   "https://miromiro.app/api/v1/extract?url=wordpress.org&merge=true&format=dtcg" > tokens.json
+```
+
+Good to know: sites don't publish their token names, so the role colors say whether the site declared them or MiroMiro inferred them, and the scale names are the nearest Tailwind step rather than the site's own. Counts are how often a value appears in the site's stylesheets.
 
 ### Asking for a part of the page by name
 

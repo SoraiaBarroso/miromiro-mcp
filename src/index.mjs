@@ -238,7 +238,7 @@ const TOOLS = [
       properties: {
         url: { type: 'string', description: 'The website URL' },
         format: { type: 'string', enum: ['json', 'css', 'tailwind', 'dtcg'], description: "Output shape (default json). 'css'|'tailwind' return a paste-ready code block; 'dtcg' returns a standalone W3C Design Tokens file for Style Dictionary / Figma variables pipelines." },
-        merge: { type: 'boolean', description: "Fold near-identical colors (#777, #787878, rgb(119,119,119)) into the most-used one. Never merges across a WCAG contrast line (3:1, 4.5:1, 7:1) or a different opacity. Kept colors come back as lowercase hex, listing the spellings they absorbed in `merged`; summary.mergedColors counts them. Fully transparent values are left out. Same cost. Use it when the user wants a clean palette rather than every value the CSS typed." },
+        merge: { type: 'boolean', description: "Fold near-identical colors (#777, #787878, rgb(119,119,119)) into the most-used one. Never merges across a WCAG contrast line (3:1, 4.5:1, 7:1) or a different opacity. Kept colors come back as lowercase hex, listing the spellings they absorbed in `merged`; summary.mergedColors counts them. Fully transparent values are left out. Each color also gets a `name` on Tailwind's v4 scale (gray-300, blue-600), which the css/tailwind/dtcg formats use instead of numbers. Same cost. Use it when the user wants a clean palette rather than every value the CSS typed." },
         render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG
       },
       required: ['url']
@@ -776,7 +776,7 @@ const INSTRUCTIONS =
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.12.4' },
+  { name: 'miromiro', version: '0.12.5' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 

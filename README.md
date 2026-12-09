@@ -20,7 +20,7 @@ Works with Claude (web, desktop, Claude Code), ChatGPT, Cursor, Windsurf, Codex,
 | Download a site's SVG icons, images, fonts, videos or Lottie files | "Get every SVG icon on stripe.com" | `extract_svgs`, `extract_assets`, `extract_fonts`, `extract_videos`, `extract_lottie` |
 | Move a whole website to a new stack, page by page | "List the pages of example.com, then rebuild the homepage in Next.js" | `list_site_pages`, `extract_page` |
 
-[Tools](#tools) has every argument and its cost; the design tokens example below shows a real result.
+[Tools](#tools) has every argument and its cost, and the examples under it show real results.
 
 ## Claude Code plugin
 
@@ -167,6 +167,110 @@ curl -H "Authorization: Bearer mm_live_your_key"   "https://miromiro.app/api/v1/
 ```
 
 Good to know: sites don't publish their token names, so the role colors say whether the site declared them or MiroMiro inferred them, and the scale names are the nearest Tailwind step rather than the site's own. Counts are how often a value appears in the site's stylesheets.
+
+### Website to code: a section as React, Tailwind, Vue, HTML, Elementor or Shopify
+
+Ask "rebuild the hero of miromiro.app in Tailwind" and the agent calls `extract_code`. The page loads in a real browser, and the section comes back as code with the values the page actually renders. Real response (trimmed):
+
+```json
+{
+  "section": "hero",
+  "framework": "tailwind",
+  "code": "<section class=\"bg-white px-3 pb-2 sm:px-5 …\">…</section>",
+  "summary": { "elements": 61, "declarations": 1178, "mappedToTailwind": 492, "arbitrary": 26, "styledCoverage": 100 },
+  "sections": [
+    { "order": 1, "label": "MiroMiro Features Free Tools API Resources Pricing …", "selector": "header.backdrop-blur…" },
+    { "order": 2, "label": "Turn any website into clean code, page builder templates, design tokens and asse…", "selector": "section.bg-white.px-3.pb-2" }
+  ],
+  "previewUrl": "https://miromiro.app/p/…",
+  "downloadUrl": "https://miromiro.app/p/c-…"
+}
+```
+
+`sections` lists the page's other parts, top to bottom, so the agent can ask for the next one. `framework: "jsx"` or `"vue"` gives a component, `"html"` plain HTML + CSS, `"elementor"` an Elementor template built from native containers and widgets to import into WordPress, and `"shopify"` a theme section (`.liquid`). To move a whole website, `list_site_pages` lists its pages for free and `extract_page` returns one page at a time (paid plans).
+
+### Logo API and brand colors from any website
+
+Ask "what are stripe.com's brand colors and fonts?" and the agent calls `extract_brand`: the main colors by role, the fonts, the logo as a hosted file (plus a dark version when the site has one), and the social profiles, with a note on how sure it is. A logo API alternative for anyone who used Clearbit's. Real response (trimmed):
+
+```json
+{
+  "colors": { "primary": "#533afd", "accent": "#ee30fb", "background": "#ffffff", "text": "#061b31" },
+  "fontRoles": { "primary": "sohne-var", "mono": "SourceCodePro" },
+  "logo": "https://…/logos/3ca3137b27788ce9e20c1e06.svg",
+  "logos": [{ "format": "svg", "width": 60, "height": 25, "source": "header", "background": "light" }],
+  "socials": [{ "platform": "x", "handle": "@stripe", "url": "https://twitter.com/stripe" }],
+  "confidence": 0.75,
+  "signals": {
+    "primarySource": "logo",
+    "explanation": "No brand color variable was recognized in the stylesheet, so the primary color was sampled from its logo. …"
+  }
+}
+```
+
+### DESIGN.md generator: a DESIGN.md from any website
+
+DESIGN.md is the open format (from Google) that coding agents like Claude Code, Cursor, Codex and Google Stitch read to build in a given style. Ask "write a DESIGN.md from stripe.com" and the agent calls `extract_design_md`, which measures the live page in a real browser (headings, text colors, buttons with their hover states, phone sizes) and writes the file. The start of the real result (trimmed):
+
+```markdown
+---
+version: alpha
+name: "Stripe"
+colors:
+  primary: "#533afd"
+  on-primary: "#ffffff"
+  accent: "#ee30fb"
+  surface: "#e5edf5"
+  text: "#061b31"
+  text-muted: "#50617a"
+typography:
+  h1:
+    fontFamily: "sohne-var, 'SF Pro Display', sans-serif"
+    fontSize: "48px"
+    fontWeight: 300
+    letterSpacing: "-0.96px"
+---
+
+## Overview
+
+- **Headlines:** 48px at weight 300, letter-spacing -0.96px: large and light, not bold.
+- **Buttons:** filled #533afd, 4px corners, 40px tall, #4133cb on hover.
+```
+
+`theme: "dark"` reads the dark theme. There is also a free DESIGN.md generator in the browser: [miromiro.app/api/design-md-generator](https://miromiro.app/api/design-md-generator).
+
+### Extract SVG icons from a website
+
+Ask "get every SVG icon on stripe.com" and the agent calls `extract_svgs` (1 credit): 153 inline SVGs, sanitized and ready to paste, plus the URLs of any external `.svg` files. Real response (trimmed):
+
+```json
+{
+  "count": 153,
+  "svgs": [
+    { "type": "inline", "code": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"25\" fill=\"#031323\" viewBox=\"0 0 60 25\" aria-label=\"Stripe logo\">…</svg>" }
+  ]
+}
+```
+
+`extract_assets` does the same for images, `extract_videos` and `extract_audio` for media files, and `extract_lottie` for Lottie animation JSON.
+
+### What font does a website use?
+
+Ask "what font does stripe.com use?" and the agent calls `extract_fonts` (5 credits): every font family the site loads, with its weights and the font file URLs. Real response (trimmed):
+
+```json
+{
+  "families": [
+    { "family": "sohne-var", "source": "font-face", "weights": ["1 1000"], "files": 1 },
+    { "family": "SourceCodePro", "source": "font-face", "weights": ["500"], "files": 1 }
+  ],
+  "fonts": [
+    { "family": "sohne-var", "url": "https://b.stripecdn.com/…/Sohne.cb178166.woff2", "format": "woff2", "weight": "1 1000" }
+  ]
+}
+```
+
+Font files are licensed by their foundry: see [Content rights](#content-rights) before reusing one.
 
 ### Asking for a part of the page by name
 

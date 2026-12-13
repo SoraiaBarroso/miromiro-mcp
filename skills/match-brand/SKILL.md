@@ -1,6 +1,6 @@
 ---
 name: match-brand
-description: Build new UI in the visual style of an existing site. Use when the user says "in the style of <url>", "match our brand", "use their colors and fonts", asks what fonts or colors a website uses, or wants a theme, palette, tailwind config, CSS variables or design tokens derived from a real website rather than a section's markup.
+description: Build new UI in the visual style of an existing site. Use when the user says "in the style of <site>", "match our brand", "use their colors and fonts", asks what fonts or colors a website uses, or wants a theme, palette, tailwind config, CSS variables or design tokens derived from a real website rather than a section's markup.
 homepage: https://miromiro.app/api/website-color-palette-api
 metadata: {"openclaw": {"emoji": "🎨", "homepage": "https://miromiro.app/api/website-color-palette-api", "primaryEnv": "MIROMIRO_API_KEY"}}
 ---

@@ -27,6 +27,8 @@ for (const name of readdirSync(join(root, 'skills'))) {
   const body = readFileSync(src, 'utf8').replace(/\r\n/g, '\n')
     .replace(/\n<!-- rest-fallback[^>]*-->[\s\S]*?<!-- \/rest-fallback -->\n/g, '')
     .replace(/^- Docs: https?:\/\/\S+\n/gm, '')
+    // The vendor list only matters next to the REST fallback; a Claude plugin always has the tools.
+    .replace(/\*\*With the MiroMiro tools connected\*\* \(Claude, ChatGPT, Cursor, Codex\):?\s+(use|call)\b/g, (_, v) => v[0].toUpperCase() + v.slice(1))
     .replace(/\n## Good to know\n\n(?=##|$)/, '\n')
   // Front matter the directory can read: plain `key: "value"` lines. The OpenClaw `metadata`
   // line is a { } mapping (refused as FILE_NOT_PLAIN -> LOCAL_CODE_NOT_READ), so it is dropped.

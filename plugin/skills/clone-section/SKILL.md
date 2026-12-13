@@ -1,11 +1,11 @@
 ---
 name: "clone-section"
-description: "Rebuild a section of a real website as component code. Use when the user asks to clone, copy, port, recreate, or rebuild part of a live site (a hero, pricing table, footer, navbar), or says \"make it look like <url>\" and wants actual markup rather than just colors. Also when they build in WordPress/Elementor or Shopify and want a section they can import into their site."
+description: "Rebuild a section of a real website as component code. Use when the user asks to clone, copy, port, recreate, or rebuild part of a live site (a hero, pricing table, footer, navbar), or says \"make it look like <site>\" and wants actual markup rather than just colors. Also when they build in WordPress/Elementor or Shopify and want a section they can import into their site."
 ---
 
 # Rebuild a section from a live site
 
-**With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex) use `extract_code` as
+Use `extract_code` as
 below. A call costs 10 credits.
 
 Use the `extract_code` tool. It resolves the page's real CSS cascade and returns a

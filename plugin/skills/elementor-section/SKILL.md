@@ -1,6 +1,6 @@
 ---
 name: "elementor-section"
-description: "Turn a section of any live website into an Elementor template the user imports into WordPress. Use when the user builds with WordPress or Elementor and wants a hero, pricing table, header, footer, features, testimonials, FAQ or CTA \"like <url>\" on their own site, or asks for an Elementor template or JSON from a website."
+description: "Turn a section of any live website into an Elementor template the user imports into WordPress. Use when the user builds with WordPress or Elementor and wants a hero, pricing table, header, footer, features, testimonials, FAQ or CTA \"like <site>\" on their own site, or asks for an Elementor template or JSON from a website."
 ---
 
 # Website section → Elementor template
@@ -11,8 +11,8 @@ the section is on their WordPress site, styled like the original.
 
 ## 1. Get the template
 
-**With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex): call `extract_code`
-with `url`, `framework: "elementor"` and, when the user named a part of the page, `section`.
+Call `extract_code`
+with the page, `framework: "elementor"` and, when the user named a part of the page, `section`.
 
 `section` is one of `hero`, `header`, `footer`, `pricing`, `features`, `testimonials`,
 `faq`, `cta`. Omit it for the hero. Never guess a CSS selector: the response lists the

@@ -1,6 +1,6 @@
 ---
 name: shopify-section
-description: Turn a section of any live website into a Shopify theme section (.liquid) the user adds to their store. Use when the user runs a Shopify store and wants a hero, pricing, header, footer, features, testimonials, FAQ or CTA "like <url>", or asks for a Liquid section, a Shopify section file or a theme section copied from a website.
+description: Turn a section of any live website into a Shopify theme section (.liquid) the user adds to their store. Use when the user runs a Shopify store and wants a hero, pricing, header, footer, features, testimonials, FAQ or CTA "like <site>", or asks for a Liquid section, a Shopify section file or a theme section copied from a website.
 homepage: https://miromiro.app/api/website-to-shopify-section-api
 metadata: {"openclaw": {"emoji": "🛍️", "homepage": "https://miromiro.app/api/website-to-shopify-section-api", "primaryEnv": "MIROMIRO_API_KEY"}}
 ---
@@ -14,7 +14,7 @@ theme and adds it to any page from the theme editor.
 ## 1. Get the section
 
 **With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex): call `extract_code`
-with `url`, `framework: "shopify"` and, when the user named a part of the page, `section`.
+with the page, `framework: "shopify"` and, when the user named a part of the page, `section`.
 
 <!-- rest-fallback: OpenClaw/REST only, left out of the Claude plugin copy -->
 **Without them** (OpenClaw and other agents): call the REST API with the user's key.

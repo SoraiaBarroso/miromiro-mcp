@@ -6,8 +6,8 @@ HTML, React or Vue, an Elementor template for WordPress or a Shopify Liquid sect
 site's brand colors, fonts, design tokens, SVGs, images and Lottie animations.
 
 The plugin connects Claude to the remote MiroMiro MCP server (`https://miromiro.app/mcp`).
-You sign in with your MiroMiro account the first time a tool runs (OAuth); no API key is stored
-on your machine. The free plan includes 300 credits a month.
+You sign in with your MiroMiro account the first time a tool runs (OAuth); there is nothing to
+set up or keep on your machine. The free plan includes 300 credits a month.
 
 ## Data it sends
 

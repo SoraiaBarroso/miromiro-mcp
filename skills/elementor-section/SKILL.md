@@ -1,6 +1,6 @@
 ---
 name: elementor-section
-description: Turn a section of any live website into an Elementor template the user imports into WordPress. Use when the user builds with WordPress or Elementor and wants a hero, pricing table, header, footer, features, testimonials, FAQ or CTA "like <url>" on their own site, or asks for an Elementor template or JSON from a website.
+description: Turn a section of any live website into an Elementor template the user imports into WordPress. Use when the user builds with WordPress or Elementor and wants a hero, pricing table, header, footer, features, testimonials, FAQ or CTA "like <site>" on their own site, or asks for an Elementor template or JSON from a website.
 homepage: https://miromiro.app/api/html-to-elementor-api
 metadata: {"openclaw": {"emoji": "🧱", "homepage": "https://miromiro.app/api/html-to-elementor-api", "primaryEnv": "MIROMIRO_API_KEY"}}
 ---
@@ -14,7 +14,7 @@ the section is on their WordPress site, styled like the original.
 ## 1. Get the template
 
 **With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex): call `extract_code`
-with `url`, `framework: "elementor"` and, when the user named a part of the page, `section`.
+with the page, `framework: "elementor"` and, when the user named a part of the page, `section`.
 
 <!-- rest-fallback: OpenClaw/REST only, left out of the Claude plugin copy -->
 **Without them** (OpenClaw and other agents): call the REST API with the user's key.

@@ -1,11 +1,11 @@
 ---
 name: "match-brand"
-description: "Build new UI in the visual style of an existing site. Use when the user says \"in the style of <url>\", \"match our brand\", \"use their colors and fonts\", asks what fonts or colors a website uses, or wants a theme, palette, tailwind config, CSS variables or design tokens derived from a real website rather than a section's markup."
+description: "Build new UI in the visual style of an existing site. Use when the user says \"in the style of <site>\", \"match our brand\", \"use their colors and fonts\", asks what fonts or colors a website uses, or wants a theme, palette, tailwind config, CSS variables or design tokens derived from a real website rather than a section's markup."
 ---
 
 # Build in the style of a real site
 
-**With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex) use the tools named
+Use the tools named
 below. Brand costs 10 credits, tokens 10, fonts 5.
 
 Two tools cover this, and picking the right one matters more than it looks.

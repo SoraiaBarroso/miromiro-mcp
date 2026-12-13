@@ -5,10 +5,10 @@ description: "Pull media off a live page - images, inline SVG icons and logos, v
 
 # Recover assets from a page
 
-**With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex) use the tools in the
+Use the tools in the
 table. Images, SVGs, videos and audio cost 1 credit; Lottie 3.
 
-One tool per asset kind. All of them take a `url` and return resolved URLs tagged by where
+One tool per asset kind. All of them take the page and return resolved URLs tagged by where
 they were found.
 
 | Ask | Tool |

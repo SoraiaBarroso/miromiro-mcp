@@ -23,7 +23,7 @@ https://miromiro.app/api/onboarding, 300 credits a month, no card). Never invent
 for one in files or environment variables.
 <!-- /rest-fallback -->
 
-One tool per asset kind. All of them take a `url` and return resolved URLs tagged by where
+One tool per asset kind. All of them take the page and return resolved URLs tagged by where
 they were found.
 
 | Ask | Tool |

@@ -1,7 +1,6 @@
 ---
 name: "match-brand"
 description: "Build new UI in the visual style of an existing site. Use when the user says \"in the style of <url>\", \"match our brand\", \"use their colors and fonts\", asks what fonts or colors a website uses, or wants a theme, palette, tailwind config, CSS variables or design tokens derived from a real website rather than a section's markup."
-homepage: "https://miromiro.app/api/website-color-palette-api"
 ---
 
 # Build in the style of a real site
@@ -19,7 +18,7 @@ plus dark/light theme detection, fonts split by role (primary/mono), logo, socia
 and a 0-1 `confidence` score for how much the site declared versus how much was inferred.
 
 Reach for this when you are designing something new and need a small set of decisions you
-can act on. It is the right default for "make it feel like linear.app".
+can act on. It is the right default for "make it feel like Linear".
 
 **`extract_design_tokens`** — the exhaustive system. Every color, font family, font size,
 border radius, box shadow, line height and z-index, each with usage counts. Reach for this
@@ -35,7 +34,7 @@ completeness.
 
 - `json` (default) — structured, with usage counts, best when you are reasoning about it
 - `css` — a `:root {}` block of custom properties
-- `tailwind` — a `tailwind.config` fragment
+- `tailwind` — a Tailwind config fragment
 - `dtcg` — a standalone W3C Design Tokens file, for Style Dictionary or Figma variables
   pipelines
 

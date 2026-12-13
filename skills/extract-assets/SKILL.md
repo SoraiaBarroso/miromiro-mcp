@@ -1,6 +1,6 @@
 ---
 name: extract-assets
-description: Pull media off a live page - images, inline SVG icons and logos, videos, audio, or Lottie animation JSON. Use when the user asks to grab, download, recover, list, or find assets on a website.
+description: Pull media off a live page - images, inline SVG icons and logos, videos, audio, or Lottie animation JSON. Use when the user asks to grab, save, recover, list, or find assets on a website.
 homepage: https://miromiro.app/api/docs
 metadata: {"openclaw": {"emoji": "🖼️", "homepage": "https://miromiro.app/api/docs", "primaryEnv": "MIROMIRO_API_KEY"}}
 ---
@@ -55,8 +55,8 @@ Check the `note` field on video and audio responses — it spells out the covera
 
 ## Reading video results
 
-`source: "embed"` means a player page (YouTube, Vimeo, Wistia, Loom), not a downloadable
-file. Do not present an embed URL as if the user can download it — link it as an embed.
+`source: "embed"` means a player page (YouTube, Vimeo, Wistia, Loom), not a video file the
+user can save. Present an embed URL as an embed, not as a file.
 
 ## Result caps
 

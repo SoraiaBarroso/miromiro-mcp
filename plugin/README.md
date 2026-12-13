@@ -24,15 +24,6 @@ plugin runs no code on your machine.
 - `elementor-section`: turn a section into an Elementor template for WordPress
 - `shopify-section`: turn a section into a Shopify theme section
 
-## Install
-
-In Claude Code:
-
-```
-claude plugin marketplace add SoraiaBarroso/miromiro-mcp
-claude plugin install miromiro@miromiro
-```
-
 ## Links
 
 - Docs: https://miromiro.app/api/mcp

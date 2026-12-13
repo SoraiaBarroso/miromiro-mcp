@@ -1,7 +1,6 @@
 ---
 name: "elementor-section"
 description: "Turn a section of any live website into an Elementor template the user imports into WordPress. Use when the user builds with WordPress or Elementor and wants a hero, pricing table, header, footer, features, testimonials, FAQ or CTA \"like <url>\" on their own site, or asks for an Elementor template or JSON from a website."
-homepage: "https://miromiro.app/api/html-to-elementor-api"
 ---
 
 # Website section → Elementor template
@@ -53,4 +52,3 @@ edited or shortened file fails to import. Save it as `<site>-<section>.json`.
   `tailwind`, `html`, `jsx` or `vue` (a new 25-credit extraction).
 - `theme: "dark"` returns the site's dark version when it has one; the response's `theme`
   field says which you got.
-- Docs: https://miromiro.app/api/docs

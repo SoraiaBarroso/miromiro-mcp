@@ -1,7 +1,6 @@
 ---
 name: "clone-section"
 description: "Rebuild a section of a real website as component code. Use when the user asks to clone, copy, port, recreate, or rebuild part of a live site (a hero, pricing table, footer, navbar), or says \"make it look like <url>\" and wants actual markup rather than just colors. Also when they build in WordPress/Elementor or Shopify and want a section they can import into their site."
-homepage: "https://miromiro.app/api/website-to-code-api"
 ---
 
 # Rebuild a section from a live site

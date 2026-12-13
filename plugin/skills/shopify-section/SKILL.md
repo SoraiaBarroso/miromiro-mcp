@@ -1,7 +1,6 @@
 ---
 name: "shopify-section"
 description: "Turn a section of any live website into a Shopify theme section (.liquid) the user adds to their store. Use when the user runs a Shopify store and wants a hero, pricing, header, footer, features, testimonials, FAQ or CTA \"like <url>\", or asks for a Liquid section, a Shopify section file or a theme section copied from a website."
-homepage: "https://miromiro.app/api/website-to-shopify-section-api"
 ---
 
 # Website section → Shopify Liquid section
@@ -38,9 +37,8 @@ styles are inside the file.
 Do **not** paste it into a *Custom Liquid* block: that block is capped at 50 KB and cannot
 hold the section's schema. It has to be a file in the sections folder.
 
-If you are working in a local theme repo (Shopify CLI), write the file to
-`sections/<name>.liquid` yourself and tell the user to run `shopify theme push` or
-`shopify theme dev`.
+If you are working in a local copy of the theme, write the file to `sections/<name>.liquid`
+yourself, ready for the user to send to their store the way they usually update the theme.
 
 ## 4. Set expectations
 
@@ -57,4 +55,3 @@ If you are working in a local theme repo (Shopify CLI), write the file to
   field says which you got.
 - Need a different format of the same section? Call again with `framework` set to
   `tailwind`, `html`, `jsx`, `vue` or `elementor` (a new 25-credit extraction).
-- Docs: https://miromiro.app/api/docs

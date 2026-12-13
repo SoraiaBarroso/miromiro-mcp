@@ -36,6 +36,22 @@ const TOOL_ANNOTATIONS = {
   openWorldHint: true
 }
 
+// What the result is for (the tools' optional `intent`) and what a report can
+// say (send_feedback). Fixed lists, mirrored from the API's
+// config/apiFeedback.ts. `intent` is one word from the list, never free text:
+// Anthropic's directory policy forbids collecting conversation data for logging.
+const API_INTENTS = ['study', 'rebuild_section', 'rebuild_page', 'migrate', 'match_brand']
+const FEEDBACK_PROBLEMS = ['wrong_layout', 'missing_content', 'missing_images', 'wrong_colors_or_fonts', 'missing_animation', 'wrong_section', 'error', 'other']
+const FEEDBACK_TOOLS = [
+  'extract_code', 'extract_page', 'list_site_pages', 'extract_brand', 'extract_design_tokens', 'extract_design_md',
+  'extract_assets', 'extract_svgs', 'extract_fonts', 'extract_videos', 'extract_audio', 'extract_lottie'
+]
+const FEEDBACK_DETAILS_MAX = 1000
+const parseIntent = (v) => {
+  const s = String(v ?? '').trim().toLowerCase()
+  return API_INTENTS.includes(s) ? s : null
+}
+
 // Sections an agent can ask for by name instead of inventing a CSS selector
 // (mirrors NAMED_SECTIONS in the API's extractCode.ts).
 const NAMED_SECTIONS = ['hero', 'header', 'footer', 'pricing', 'features', 'testimonials', 'faq', 'cta']
@@ -652,11 +668,70 @@ const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 
 // A selector/section that matched nothing. The API answers 404 (free); the
 // stdio server then falls back to the hero so the agent gets the `sections`
 // list in the same turn instead of a dead end - mirrors the remote server.
+// Shared input arg on every extraction tool (same text as the remote server).
+const INTENT_ARG = {
+  type: 'string',
+  enum: API_INTENTS,
+  description: "Optional. What the result is for: study (seeing how a design is built), rebuild_section (recreating one section), rebuild_page (recreating a whole page), migrate (moving the user's own or a client's site to a new stack), match_brand (using the site's colors and fonts elsewhere). It selects the `next` suggestion in the result and is recorded with the request as that one word; no text from the conversation is sent."
+}
+const withIntentArg = (schema) => ({ ...schema, properties: { ...(schema.properties || {}), intent: INTENT_ARG } })
+
+// `next` when the caller said what the result is for (mirrors INTENT_NEXT in
+// the remote server). Facts about related calls, never orders.
+const INTENT_NEXT = {
+  rebuild_page: {
+    code: "For a whole page: extract_page(url) returns every section in page order in one call (paid plans and credit packs), and list_site_pages(url) lists the site's pages for free. `pagePreviewUrl` is the page assembled from the sections extracted so far.",
+    'site/pages': 'extract_page(url) with one of these page URLs returns every section of that page as code, in page order.',
+    brand: 'extract_page(url) returns every section of a page as code, in page order; extract_code(url) returns one section.'
+  },
+  rebuild_section: {
+    brand: 'extract_code(url) returns the hero, or a named section with section=pricing|header|footer|features|testimonials|faq|cta, as code with these colors and fonts in place.'
+  },
+  match_brand: {
+    code: "extract_brand(url) returns the colors, fonts and logo on their own; extract_design_tokens(url, format='css') returns every token as CSS variables; extract_design_md(url) returns them as a DESIGN.md file.",
+    extract: 'extract_brand(url) returns the short brand summary (role colors, fonts, logo); extract_design_md(url) returns the design as a DESIGN.md file.'
+  },
+  migrate: {
+    code: 'For a whole site: list_site_pages(url) lists its pages for free and extract_page(url) returns one page, every section in order (paid plans and credit packs). framework=elementor or shopify returns a file to import into that builder.'
+  }
+}
+
+// send_feedback: the one tool that is not a read. It stores a report through
+// POST /v1/feedback, so its annotations say so.
+const FEEDBACK_TOOL = {
+  name: 'send_feedback',
+  title: 'Report a wrong result',
+  description:
+    'Reports to the MiroMiro team that a result from one of these tools was wrong: a section that came back with the wrong layout, missing content or images, wrong colors or fonts, a missing animation, the wrong part of the page, or an error. Use it when the user says a result looks wrong, or when a result plainly does not match the page it came from. Sends only the arguments given here: the page URL, which tool, the kind of problem, and an optional short description of what looked wrong. The report is stored and read by the team to fix the extraction; it does not change or retry the result. Free (0 credits), up to 20 reports an hour. Calls the MiroMiro API endpoint POST /v1/feedback (docs: https://miromiro.app/api/docs/install-mcp).',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      problem: { type: 'string', enum: FEEDBACK_PROBLEMS, description: 'The kind of problem: wrong_layout (positions, sizes or spacing differ from the page), missing_content (text or elements left out), missing_images, wrong_colors_or_fonts, missing_animation (motion the page has and the result lacks), wrong_section (a different part of the page came back), error (the call failed), other.' },
+      url: { type: 'string', description: 'The page the result came from, e.g. stripe.com/pricing' },
+      tool: { type: 'string', enum: FEEDBACK_TOOLS, description: 'Which tool returned the result' },
+      details: { type: 'string', maxLength: FEEDBACK_DETAILS_MAX, description: 'What looked wrong, in a sentence or two (max 1,000 characters) - which part, and how it differs from the live page.' },
+      preview_url: { type: 'string', description: "The result's previewUrl or pagePreviewUrl, when it had one" }
+    },
+    required: ['problem']
+  },
+  outputSchema: {
+    type: 'object',
+    properties: {
+      received: { type: 'boolean', description: 'True when the report was stored' },
+      id: { type: 'string', description: "The report's id" }
+    },
+    required: ['received'],
+    additionalProperties: true
+  },
+  annotations: { title: 'Report a wrong result', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+}
+
 const SELECTOR_MISS_RE = /^No (element matched|"[a-z]+" section was found)/i
 
-async function fetchApi(endpoint, q) {
-  const res = await fetch(`${API_BASE}/${endpoint}?${q}`, {
-    headers: { Authorization: `Bearer ${API_KEY}` }
+async function fetchApi(endpoint, q, init = {}) {
+  const res = await fetch(`${API_BASE}/${endpoint}${q ? `?${q}` : ''}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${API_KEY}`, ...(init.headers || {}) }
   })
   const isJson = (res.headers.get('content-type') || '').includes('application/json')
   const body = isJson ? await res.json() : await res.text()
@@ -679,16 +754,20 @@ async function callApi(endpoint, args) {
       q.set(p, String(args[p]))
     }
   }
+  // What the result is for, when the caller said: one word from API_INTENTS,
+  // sent as a header (the API logs it) and used for `next` below.
+  const intent = parseIntent(args.intent)
+  const init = intent ? { headers: { 'x-mm-intent': intent } } : {}
   let result
   let note = null
   try {
-    result = await fetchApi(endpoint, q)
+    result = await fetchApi(endpoint, q, init)
   } catch (err) {
     const asked = q.get('selector') ? `selector "${q.get('selector')}"` : q.get('section') ? `section "${q.get('section')}"` : null
     if (err.status !== 404 || !asked || !SELECTOR_MISS_RE.test(err.apiMessage || '')) throw err
     q.delete('selector')
     q.delete('section')
-    result = await fetchApi(endpoint, q)
+    result = await fetchApi(endpoint, q, init)
     note = `The requested ${asked} was not found on this page, so the auto-detected hero was returned instead. ` +
       'The sections this page does have are in `sections`, each with its selector; the named sections are section=' +
       `${NAMED_SECTIONS.filter(s => s !== 'hero').join('|')}.`
@@ -696,7 +775,9 @@ async function callApi(endpoint, args) {
   const { body, isJson } = result
   // Compact JSON: pretty-printing spends ~30% more model context on whitespace.
   if (!isJson) return body
-  return JSON.stringify(note && body && typeof body === 'object' && !Array.isArray(body) ? { ...body, note } : body)
+  const isObject = body && typeof body === 'object' && !Array.isArray(body)
+  const next = intent && INTENT_NEXT[intent]?.[endpoint]
+  return JSON.stringify(isObject ? { ...body, ...(note ? { note } : {}), ...(next ? { next } : {}) } : body)
 }
 
 // Prompts: the one MCP primitive a user sees BEFORE the first call. Claude Code
@@ -773,10 +854,11 @@ const INSTRUCTIONS =
   'theme=dark selects a dark scheme where the site has one; `theme` reports which one came back. ' +
   `Preview pages (previewUrl, pagePreviewUrl) are unlisted and expire after ${PREVIEW_TTL_DAYS} days; screenshots (screenshot=true) are deleted after 7 days. ` +
   'Results carry `usage` (credits spent and left). ' +
+  'send_feedback (free) reports a result that came back wrong to the MiroMiro team. ' +
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.12.5' },
+  { name: 'miromiro', version: '0.13.0' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 
@@ -797,14 +879,14 @@ server.setRequestHandler(GetPromptRequestSchema, async (req) => {
 })
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: TOOLS.map(({ name, title, endpoint, description, inputSchema, outputSchema }) => ({
+  tools: [...TOOLS.map(({ name, title, endpoint, description, inputSchema, outputSchema }) => ({
     name,
     title,
     description: [description, costLine(endpoint)].filter(Boolean).join(' '),
-    inputSchema,
+    inputSchema: withIntentArg(inputSchema),
     ...(outputSchema ? { outputSchema } : {}),
     annotations: { title, ...TOOL_ANNOTATIONS }
-  }))
+  })), FEEDBACK_TOOL]
 }))
 
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
@@ -814,6 +896,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       content: [{ type: 'text', text: 'MIROMIRO_API_KEY is not set. Get a free key at https://miromiro.app/api/dashboard and set it in your MCP config env.' }]
     }
   }
+  if (req.params.name === FEEDBACK_TOOL.name) return sendFeedback(req.params.arguments || {})
   const tool = TOOLS.find(t => t.name === req.params.name)
   if (!tool) {
     return { isError: true, content: [{ type: 'text', text: `Unknown tool: ${req.params.name}` }] }
@@ -854,6 +937,25 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
     return { isError: true, content: [{ type: 'text', text: String(err.message || err) }] }
   }
 })
+
+/** send_feedback: one POST to /v1/feedback with the configured key. */
+async function sendFeedback(args) {
+  const body = {}
+  for (const k of ['problem', 'url', 'tool', 'details', 'preview_url']) {
+    if (typeof args[k] === 'string' && args[k].trim()) body[k] = args[k]
+  }
+  try {
+    const { body: out } = await fetchApi('feedback', '', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    return { content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out }
+  } catch (err) {
+    if (err.status === 429) return errorResult(limitError(err))
+    return { isError: true, content: [{ type: 'text', text: String(err.message || err) }] }
+  }
+}
 
 const transport = new StdioServerTransport()
 await server.connect(transport)

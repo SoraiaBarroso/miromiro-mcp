@@ -311,6 +311,18 @@ The REST API and this local npm server always return everything untrimmed, so `l
 - `fresh: true` - skip the 24-hour cache and re-extract the live page (charged normally); use when the site just changed
 - `screenshot: true` (requires `render: true`) - the result gains a `screenshot` field: an unlisted URL of a 1440x900 capture of the page, deleted after 7 days, at no extra credits - useful for checking an extraction. Pass `'full'` instead of `true` for the entire page height.
 
+### Reporting a wrong result
+
+`send_feedback` tells the MiroMiro team that a result came back wrong. It is free (up to 20 reports an hour), sends only the arguments below, and does not change or retry the result:
+
+- `problem` (required) - `wrong_layout`, `missing_content`, `missing_images`, `wrong_colors_or_fonts`, `missing_animation`, `wrong_section`, `error` or `other`
+- `url` - the page the result came from
+- `tool` - which tool returned it, e.g. `extract_code`
+- `details` - what looked wrong, in a sentence or two (up to 1,000 characters)
+- `preview_url` - the result's `previewUrl` or `pagePreviewUrl`
+
+Every extraction tool also takes an optional `intent`: `study`, `rebuild_section`, `rebuild_page`, `migrate` or `match_brand`. It picks the `next` suggestion in the result and is recorded with the request as that one word. No text from the conversation is sent.
+
 ## Examples
 
 > "We're moving our marketing site to Next.js - rebuild the pricing section of example.com in React"

@@ -1,7 +1,7 @@
 {
   "name": "miromiro",
   "displayName": "MiroMiro",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "description": "Turn any live website into paste-ready code (Tailwind, HTML, React, Vue), an Elementor template for WordPress or a Shopify Liquid section, plus its brand colors, fonts, design tokens, SVGs and Lottie.",
   "icon": "./assets/icon.png",
   "author": {

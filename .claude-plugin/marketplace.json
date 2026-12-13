@@ -1,8 +1,7 @@
 {
   "name": "miromiro",
   "owner": {
-    "name": "MiroMiro",
-    "url": "https://miromiro.app"
+    "name": "MiroMiro"
   },
   "plugins": [
     {

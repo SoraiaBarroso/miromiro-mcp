@@ -33,6 +33,12 @@ each one:
 - `match-brand` - a site's colors, fonts and design tokens to build in its style
 - `extract-assets` - images, SVG icons, videos, audio and Lottie files
 
+MiroMiro is listed in [Claude's plugin directory](https://claude.ai/plugins/id/32ade7f0-310f-4a81-8423-3f831ffba859%40anthropic-plugin-directory). In Claude (web, desktop or
+Cowork) open Customize → Plugins, search for MiroMiro and click Add. A plugin added there
+also reaches Claude Code the next time it starts, signed in with the same account.
+
+Or install it in Claude Code straight from this repository:
+
 ```bash
 claude plugin marketplace add SoraiaBarroso/miromiro-mcp
 claude plugin install miromiro@miromiro
@@ -58,8 +64,8 @@ https://miromiro.app/mcp
 
 Paste that URL into any client that accepts a remote MCP server. On first use it opens a one-click MiroMiro sign-in that links a free account (300 credits/month, no card).
 
-- **Claude (web or desktop):** Settings → Connectors → Add custom connector → paste the URL. Or use the [one-click install](https://miromiro.app/api/mcp).
-- **ChatGPT:** Settings → Security and login → enable Developer mode, then Settings → Plugins → New Plugin with the URL (authentication: OAuth).
+- **Claude (web, desktop, Cowork):** add the [MiroMiro plugin](https://claude.ai/plugins/id/32ade7f0-310f-4a81-8423-3f831ffba859%40anthropic-plugin-directory) from Customize → Plugins (the connector plus the five skills). Or Customize → Connectors → Add custom connector → paste the URL.
+- **ChatGPT:** MiroMiro is a plugin in ChatGPT's directory: open https://chatgpt.com/plugins, search for MiroMiro, click Connect, then start messages with @MiroMiro.
 - **Cursor (remote):** add `{ "mcpServers": { "miromiro": { "url": "https://miromiro.app/mcp" } } }` to `~/.cursor/mcp.json`.
 - **Claude Code:** `claude mcp add --transport http miromiro https://miromiro.app/mcp`, then `/mcp` in a session to sign in.
 - **Codex:** add `[mcp_servers.miromiro]` with `url = "https://miromiro.app/mcp"` to `~/.codex/config.toml`, then run `codex mcp login miromiro`.

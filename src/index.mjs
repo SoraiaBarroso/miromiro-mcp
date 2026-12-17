@@ -616,7 +616,7 @@ const TOOLS = [
       properties: {
         url: { type: 'string' },
         framework: { type: 'string' },
-        complete: { type: 'boolean', description: 'False when the page had more sections than fit in one call - call again with the same url (free) to finish' },
+        complete: { type: 'boolean', description: 'False when some sections are not done yet (a long page, or the browser did not answer for a section in time) - call again with the same url (free) to finish' },
         sectionCount: { type: 'number' },
         pagePreviewUrl: { type: 'string', description: `The whole page assembled in order, with a Download HTML button. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
         sections: {

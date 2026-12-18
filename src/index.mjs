@@ -138,6 +138,7 @@ const TOOLS = [
         name: { type: 'string', description: 'Component name for the jsx target (default ExtractedSection). Ignored by tailwind, html and vue. Renaming never re-runs the extraction - it costs 0 credits on a cached section.' },
         theme: { type: 'string', enum: ['light', 'dark'], description: "Which colour scheme to extract (default light). Pass 'dark' when the user is looking at the site in dark mode or asks for the dark version: the page's prefers-color-scheme: dark rules and custom properties become the component itself instead of riding along as dark: variants. Works whether the site expresses its themes as @media (prefers-color-scheme) or as a root attribute/class the CSS is scoped to ([data-theme=dark], html.dark). Sites that switch themes purely in JavaScript cannot be selected this way - you get the page default plus a hint saying so. No extra credits." },
         inline_svg: { type: 'boolean', description: 'Keep large inline SVGs (logos, illustrations) inline in `code` instead of hosted <img> files. Only when the user needs fully self-contained code: a logo wall can add 50+ KB.' },
+        full: { type: 'boolean', description: 'Returns the section whole, up to 1,500 elements. The default stops at 400 elements, which keeps the result readable in a chat. For code that is saved to a file.' },
         render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG
       },
       required: ['url']
@@ -607,7 +608,8 @@ const TOOLS = [
       properties: {
         url: { type: 'string', description: 'The page URL, e.g. linear.app/pricing - one of the pages from list_site_pages' },
         framework: { type: 'string', enum: ['tailwind', 'html', 'jsx', 'vue', 'elementor', 'shopify'], description: 'The code to generate for every section (default tailwind)' },
-        theme: { type: 'string', enum: ['light', 'dark'], description: 'Which colour scheme to extract (default light)' }
+        theme: { type: 'string', enum: ['light', 'dark'], description: 'Which colour scheme to extract (default light)' },
+        full: { type: 'boolean', description: 'Returns every section whole, up to 1,500 elements each. The default stops a section at 400 elements, which keeps the result readable in a chat. For a page that is saved to files.' }
       },
       required: ['url']
     },
@@ -663,7 +665,7 @@ function limitError(err) {
 
 // Query params a tool may forward to the API, beyond `url`. Anything else in the
 // tool arguments is ignored, so a hallucinated param can't reach the endpoint.
-const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg', 'merge']
+const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg', 'merge', 'full']
 
 // A selector/section that matched nothing. The API answers 404 (free); the
 // stdio server then falls back to the hero so the agent gets the `sections`
@@ -858,7 +860,7 @@ const INSTRUCTIONS =
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.13.0' },
+  { name: 'miromiro', version: '0.14.0' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 

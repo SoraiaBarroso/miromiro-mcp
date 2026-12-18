@@ -284,6 +284,8 @@ Font files are licensed by their foundry: see [Content rights](#content-rights) 
 
 Every `extract_code` result carries `previewUrl`: a page showing exactly the returned code rendered, so you can compare it with the live site even if your agent adapts the code; `downloadUrl`: the code exactly as returned, as a file in the format you asked for (.jsx, .vue, .html, .elementor.json, .liquid); and `pagePreviewUrl`: every section of that page extracted so far, assembled in order. Preview pages are unlisted (unguessable link, kept out of search engines) and expire after 30 days. Inline SVGs over 2 KB (logo walls, illustrations) come back as permanent hosted `.svg` files behind an `<img>` that keeps their classes, size and color, which keeps the code small enough for the agent to use as-is (astro.build's hero: 73 KB to 14 KB). Pass `inline_svg: true` for fully self-contained code.
 
+A long section comes back cut at 400 elements, so the result stays readable in a chat (`summary.truncated` says when that happened). `full: true` on `extract_code` and `extract_page` returns up to 1,500 elements a section, for code that is saved to files. No extra credits.
+
 ### Extracting a whole website
 
 Typically for moving your own or a client's site to a new stack. `list_site_pages(url)` scans the site for free and groups its pages by layout, so a blog with 62 posts shows up as one template rather than 62 pages, and you can pick the pages you want before spending anything. `extract_page(url)` then extracts one chosen page at a time, with optional `framework` (`tailwind` by default, or `html`, `jsx`, `vue`, `elementor`, `shopify`) and `theme` (`light` or `dark`).

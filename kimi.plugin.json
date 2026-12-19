@@ -14,7 +14,8 @@
     "websiteURL": "https://miromiro.app"
   },
   "skills": [
-    "./skills/clone-section",
+    "./skills/rebuild-page",
+    "./skills/rebuild-section",
     "./skills/match-brand",
     "./skills/extract-assets",
     "./skills/elementor-section",

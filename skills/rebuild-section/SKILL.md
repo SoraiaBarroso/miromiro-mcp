@@ -1,14 +1,19 @@
 ---
-name: clone-section
-description: Rebuild a section of a real website as component code. Use when the user asks to clone, copy, port, recreate, or rebuild part of a live site (a hero, pricing table, footer, navbar), or says "make it look like <site>" and wants actual markup rather than just colors. Also when they build in WordPress/Elementor or Shopify and want a section they can import into their site.
+name: rebuild-section
+description: Rebuild one section of a live website as component code. Use when the user asks to clone, copy, port, recreate or rebuild part of a live site (a hero, navbar, pricing block, footer, or other single section), or wants actual markup rather than just colors. For an entire landing page or all sections on a page, use rebuild-page instead. For WordPress or Shopify imports, use the matching builder skill.
 homepage: https://miromiro.app/api/website-to-code-api
 metadata: {"openclaw": {"emoji": "🧩", "homepage": "https://miromiro.app/api/website-to-code-api", "primaryEnv": "MIROMIRO_API_KEY"}}
 ---
 
-# Rebuild a section from a live site
+# Rebuild one section from a live site
 
 **With the MiroMiro tools connected** (Claude, ChatGPT, Cursor, Codex) use `extract_code` as
 below. A call costs 10 credits.
+
+This skill is for **one section**. If the user asks for an entire landing page, homepage,
+or page made of multiple sections, use `rebuild-page`: one call returns every section.
+Section by section is the fallback when the whole-page tool is not on the user's plan.
+For a single section, use `extract_code`.
 
 <!-- rest-fallback: OpenClaw/REST only, left out of the Claude plugin copy -->
 **Without them** (OpenClaw and other agents) call the REST API with the same

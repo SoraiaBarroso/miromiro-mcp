@@ -18,7 +18,8 @@ plugin runs no code on your machine.
 
 ## Skills
 
-- `clone-section`: rebuild a section of a live site as component code
+- `rebuild-page`: rebuild a whole landing page or homepage in the user's project
+- `rebuild-section`: rebuild one section of a live site as component code
 - `match-brand`: build new UI in the style of an existing site
 - `extract-assets`: pull images, SVG icons, videos, audio and Lottie files off a page
 - `elementor-section`: turn a section into an Elementor template for WordPress

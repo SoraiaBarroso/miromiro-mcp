@@ -127,7 +127,7 @@ const TOOLS = [
     title: 'Extract section as code',
     endpoint: 'code',
     description:
-      `Turns one section of a public web page into code: Tailwind, HTML+CSS, React (JSX) or Vue, or a file to import into a site builder (framework=elementor for an Elementor template for WordPress, framework=shopify for a Shopify theme section). Use it when the user wants a section of a specific site as code: to study how a design is built, to move their own or a client's site to a new stack, or to start from a site's measured styles instead of a screenshot. Takes the URL and, for a named part of the page, section (hero, header, footer, pricing, features, testimonials, faq, cta); with neither, the hero is auto-detected. Returns \`code\`, the section as the browser rendered it with its resolved colors, fonts and spacing, plus the tokens and assets it uses; \`sections\`, the page's other sections with ready selectors; \`previewUrl\`, that code rendered as a page; \`downloadUrl\`, the code as a file (.jsx, .vue, .html, .elementor.json, .liquid); and \`pagePreviewUrl\`, every section of the page extracted in the last day, assembled in order. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Each framework is generated natively (framework=jsx for React, vue for Vue). Reads the page in a real browser on every plan, so render=true is not needed. Large inline SVGs (logo walls, illustrations) come back as hosted <img> files so the code stays small (inline_svg=true keeps them inline). Not for: page text, whole-site scraping, or pages behind a login.`,
+      `Turns one section of a public web page into code: Tailwind, HTML+CSS, React (JSX) or Vue, or a file to import into a site builder (framework=elementor for an Elementor template for WordPress, framework=shopify for a Shopify theme section). Use it when the user wants a section of a specific site as code: to study how a design is built, to move their own or a client's site to a new stack, or to start from a site's measured styles instead of a screenshot. Takes the URL and, for a named part of the page, section (hero, header, footer, pricing, features, testimonials, faq, cta); with neither, the hero is auto-detected. Returns \`code\`, the section as the browser rendered it with its resolved colors, fonts and spacing, plus the tokens and assets it uses; \`sections\`, the page's other sections with ready selectors; \`previewUrl\`, an HTML + CSS visual preview (for Elementor and Shopify, a reference rather than a native builder render); \`downloadUrl\`, the code as a file (.jsx, .vue, .html, .elementor.json, .liquid); and \`pagePreviewUrl\`, every section of the page extracted in the last day, assembled in order. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Each framework is generated natively (framework=jsx for React, vue for Vue). Reads the page in a real browser on every plan, so render=true is not needed. Large inline SVGs (logo walls, illustrations) come back as hosted <img> files so the code stays small (inline_svg=true keeps them inline). Not for: page text, whole-site scraping, or pages behind a login.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -139,6 +139,7 @@ const TOOLS = [
         theme: { type: 'string', enum: ['light', 'dark'], description: "Which colour scheme to extract (default light). Pass 'dark' when the user is looking at the site in dark mode or asks for the dark version: the page's prefers-color-scheme: dark rules and custom properties become the component itself instead of riding along as dark: variants. Works whether the site expresses its themes as @media (prefers-color-scheme) or as a root attribute/class the CSS is scoped to ([data-theme=dark], html.dark). Sites that switch themes purely in JavaScript cannot be selected this way - you get the page default plus a hint saying so. No extra credits." },
         inline_svg: { type: 'boolean', description: 'Keep large inline SVGs (logos, illustrations) inline in `code` instead of hosted <img> files. Only when the user needs fully self-contained code: a logo wall can add 50+ KB.' },
         full: { type: 'boolean', description: 'Returns the section whole, up to 1,500 elements. The default stops at 400 elements, which keeps the result readable in a chat. For code that is saved to a file.' },
+        fidelity: { type: 'boolean', description: 'Adds `fidelity` to the result: how close the code is to the live section, measured in the same browser visit (tailwind, html, jsx and vue). No extra credits.' },
         render: RENDER_ARG, fresh: FRESH_ARG, screenshot: SCREENSHOT_ARG
       },
       required: ['url']
@@ -147,6 +148,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         url: { type: 'string' },
+        fidelity: { type: 'object', description: 'Only with fidelity=true, when the browser measured this result: `score` 0-100 (text, images and boxes of the code against the live section; not a pixel comparison and not a compile check), `issues` (what differs, in words), `parts` (the score by part), `variant` (html or tailwind: the output that was measured; jsx and vue carry the tailwind classes) and `unchecked` (the share of the section that is canvas or embedded content, which is not measured). Absent for elementor and shopify.' },
         selector: { type: 'string', description: 'The CSS selector that was extracted' },
         section: { type: 'string', description: 'The named section that was resolved, when one was requested' },
         autoDetected: { type: 'boolean', description: 'True when the hero was auto-detected rather than passed in' },
@@ -171,7 +173,7 @@ const TOOLS = [
         code: { type: 'string', description: 'The generated, paste-ready component code, exactly as the section rendered. For jsx/vue, repeated structures (tiers, cards, list items) are collapsed into a data array rendered with .map()/v-for. For elementor this is the complete template JSON (a .json file); for shopify the complete section file (a .liquid file)' },
         css: { type: 'string', description: 'Companion CSS: always set for framework=html; for tailwind/jsx/vue it carries the @keyframes the section uses (add to the global stylesheet); null for elementor/shopify, whose file already contains its CSS' },
         tokens: { type: 'object', description: 'Design tokens the extracted section actually uses' },
-        previewUrl: { type: 'string', description: `A page showing this section rendered from the same extraction (as HTML + CSS), so it looks exactly like the code returned - for comparing with the live site. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
+        previewUrl: { type: 'string', description: `A page showing this section rendered from the same extraction (as HTML + CSS), for comparing with the live site. For elementor and shopify it shows the section as HTML: the template or theme section itself renders inside its builder. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
         downloadUrl: { type: 'string', description: 'The code exactly as returned, as a file in the requested format (.jsx, .vue, .html, .elementor.json for elementor, .liquid for shopify)' },
         svgNote: { type: 'string', description: 'Present when large inline SVGs were moved to hosted <img> files - how many and how much smaller the code got' },
         pagePreviewUrl: { type: 'string', description: `The whole page: every section of this URL extracted in the last day, assembled in page order, with a Download HTML button. Grows as more sections are extracted. Unlisted, not indexed, expires ${PREVIEW_TTL_DAYS} days after its last section was added` },
@@ -602,11 +604,11 @@ const TOOLS = [
     title: 'Extract a whole page as code',
     endpoint: 'site/page',
     description:
-      `Turns one complete page into code: every section top to bottom in the requested framework, plus \`pagePreviewUrl\`, the whole page assembled with a Download HTML button. Use it after list_site_pages, or when the user wants a whole page (not a single section) as code - typically to move their own or a client's site to a new stack. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Paid plans only: on a free plan it returns a \`site_requires_plan\` error with \`reason\` and \`upgradeUrl\`; extract_code works on every plan. If \`complete\` is false, calling again with the same url finishes the page: the done sections come from cache and the page is not charged again. Each section's \`code\` is the same as extract_code returns.`,
+      `Turns one page into code: its sections top to bottom in the requested framework (framework=jsx is React), plus \`pagePreviewUrl\`, the page assembled with a Download HTML button. For a whole page (not a single section) whose URL is known; list_site_pages finds the URLs of a site whose pages are not known yet. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Paid plans only: on a free plan it returns a \`site_requires_plan\` error with \`reason\` and \`upgradeUrl\`; extract_code works on every plan. \`complete\` is false while sections are in \`pending\`: the same call again finishes them, the done sections come from cache and the page is not charged again. What a finished page leaves out is listed apart: \`skipped\` (sections past the first 14, each available from extract_code with its selector), \`failed\`, and \`truncated: true\` on a section cut at the element limit (full=true returns up to 1,500 elements). Each section's \`code\` is the same as extract_code returns.`,
     inputSchema: {
       type: 'object',
       properties: {
-        url: { type: 'string', description: 'The page URL, e.g. linear.app/pricing - one of the pages from list_site_pages' },
+        url: { type: 'string', description: 'The page URL, e.g. linear.app/pricing. list_site_pages lists a site\'s pages when the URL is not known.' },
         framework: { type: 'string', enum: ['tailwind', 'html', 'jsx', 'vue', 'elementor', 'shopify'], description: 'The code to generate for every section (default tailwind)' },
         theme: { type: 'string', enum: ['light', 'dark'], description: 'Which colour scheme to extract (default light)' },
         full: { type: 'boolean', description: 'Returns every section whole, up to 1,500 elements each. The default stops a section at 400 elements, which keeps the result readable in a chat. For a page that is saved to files.' }
@@ -618,15 +620,18 @@ const TOOLS = [
       properties: {
         url: { type: 'string' },
         framework: { type: 'string' },
-        complete: { type: 'boolean', description: 'False when some sections are not done yet (a long page, or the browser did not answer for a section in time) - call again with the same url (free) to finish' },
+        complete: { type: 'boolean', description: 'False while sections are still in `pending` (a long page, or the browser did not answer for a section in time): the same call again finishes them at no charge. Sections left out for another reason are in `skipped`, `failed` and `truncated`.' },
         sectionCount: { type: 'number' },
         pagePreviewUrl: { type: 'string', description: `The whole page assembled in order, with a Download HTML button. Unlisted, not indexed, expires after ${PREVIEW_TTL_DAYS} days` },
         sections: {
           type: 'array',
-          description: 'Every section, top to bottom',
-          items: { type: 'object', properties: { order: { type: 'number' }, label: { type: 'string' }, selector: { type: 'string' }, code: { type: 'string' }, css: { type: ['string', 'null'] }, previewUrl: { type: 'string' }, downloadUrl: { type: 'string' } } }
+          description: 'The sections extracted, top to bottom',
+          items: { type: 'object', properties: { order: { type: 'number' }, label: { type: 'string' }, selector: { type: 'string' }, code: { type: 'string' }, css: { type: ['string', 'null'] }, previewUrl: { type: 'string' }, downloadUrl: { type: 'string' }, truncated: { type: 'boolean', description: 'Present and true when this section was cut at the element limit.' } } }
         },
+        pending: { type: 'array', description: 'Sections not done yet; the same extract_page call again finishes them' },
+        skipped: { type: 'array', description: 'Sections past the first 14 of a long page; extract_code returns each one with its selector' },
         failed: { type: 'array', description: 'Sections that could not be extracted, with the reason' },
+        note: { type: 'string', description: 'One sentence on what is pending or left out (skipped, failed, cut sections) and the call that returns each, or on a section read without the browser' },
         usage: OUT_USAGE,
         truncation_note: OUT_TRUNCATION
       },
@@ -665,7 +670,7 @@ function limitError(err) {
 
 // Query params a tool may forward to the API, beyond `url`. Anything else in the
 // tool arguments is ignored, so a hallucinated param can't reach the endpoint.
-const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg', 'merge', 'full']
+const FORWARDED_PARAMS = ['format', 'selector', 'section', 'framework', 'name', 'theme', 'fields', 'render', 'fresh', 'screenshot', 'inline_svg', 'merge', 'full', 'fidelity']
 
 // A selector/section that matched nothing. The API answers 404 (free); the
 // stdio server then falls back to the hero so the agent gets the `sections`
@@ -682,7 +687,7 @@ const withIntentArg = (schema) => ({ ...schema, properties: { ...(schema.propert
 // the remote server). Facts about related calls, never orders.
 const INTENT_NEXT = {
   rebuild_page: {
-    code: "For a whole page: extract_page(url) returns every section in page order in one call (paid plans and credit packs), and list_site_pages(url) lists the site's pages for free. `pagePreviewUrl` is the page assembled from the sections extracted so far.",
+    code: "For a whole page whose URL is known: extract_page(url) returns every section in page order in one call (paid plans and credit packs; framework=jsx is React), and list_site_pages(url) lists a site's pages for free when they are not known. `pending`, `skipped`, `failed` and a section's `truncated` say what a result leaves out. `pagePreviewUrl` is the page assembled from the sections extracted so far.",
     'site/pages': 'extract_page(url) with one of these page URLs returns every section of that page as code, in page order.',
     brand: 'extract_page(url) returns every section of a page as code, in page order; extract_code(url) returns one section.'
   },
@@ -788,6 +793,22 @@ async function callApi(endpoint, args) {
 const PROMPT_URL_ARG = { name: 'url', description: 'The website URL, e.g. stripe.com', required: true }
 const PROMPTS = [
   {
+    name: 'rebuild_page',
+    title: 'Rebuild a whole page',
+    description: 'A whole page of a live site - your own, a client\'s, or a design you are studying - rebuilt in the framework your project uses, with what the extraction left out checked first.',
+    arguments: [
+      PROMPT_URL_ARG,
+      { name: 'framework', description: 'tailwind, html, jsx (React), vue, elementor or shopify. Left out, the one this project uses.' }
+    ],
+    render: ({ url, framework }) =>
+      `Rebuild the whole page at ${url} in ${framework || 'the framework this project uses'}. ` +
+      `Look at the project first, then call extract_page once with url="${url}"${framework ? `, framework="${framework}"` : ' and the framework this project uses (jsx for React)'} and intent="rebuild_page"; the page URL is known, so list_site_pages is not needed. ` +
+      'Before building, read complete, pending, skipped, failed, each section\'s truncated flag and note: call again once if sections are pending, and fetch a left-out section with extract_code only if the page needs it. ' +
+      'Keep the section order, text, responsive styles, CSS and asset references as extracted. Build the page in this project, start its dev server, look at the result at desktop and phone width and fix what visibly differs. With no project or shell, return the sections in order with pagePreviewUrl and say that nothing was built or checked locally. ' +
+      'pagePreviewUrl shows what MiroMiro extracted, not the local build. The copy text, logos and images belong to the site owner: unless this is my site or a client\'s, mark them as placeholders for my own content. ' +
+      'Finish with the files changed, the local route, what was checked, and what is still left out or not wired.'
+  },
+  {
     // clone_section until 0.12.1: the Claude directory review asked for
     // study / migrate wording over clone / copy. `aliases` are earlier names
     // prompts/get still answers to, so saved slash commands keep working.
@@ -843,7 +864,7 @@ const INSTRUCTIONS =
   'MiroMiro reads the design of a specific public web page the user names. ' +
   'extract_code: one section (hero, header, footer, pricing, features, testimonials, faq, cta) as Tailwind, HTML, React or Vue, ' +
   'or as an Elementor template / Shopify theme section (framework=elementor|shopify). ' +
-  'list_site_pages (free) and extract_page (paid plans): a site\'s pages, then one whole page as code. ' +
+  'extract_page (paid plans): one whole page as code, from its URL. list_site_pages (free): a site\'s pages, when their URLs are not known. framework=jsx is React. ' +
   'extract_brand: colors, fonts, logo. extract_design_tokens: every token as JSON, CSS variables, Tailwind config or W3C tokens. ' +
   'extract_design_md: the site\'s design as a DESIGN.md file. ' +
   'extract_assets, extract_svgs, extract_fonts, extract_videos, extract_audio, extract_lottie: the media a page uses, as URLs. ' +
@@ -860,7 +881,7 @@ const INSTRUCTIONS =
   'Plan and credit limits return an error object: { code, reason, upgradeUrl }.'
 
 const server = new Server(
-  { name: 'miromiro', version: '0.14.0' },
+  { name: 'miromiro', version: '0.14.1' },
   { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS }
 )
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rebuild a page"
+  short_description: "Rebuild a whole live page as React, Vue, Tailwind or HTML"
+  brand_color: "#6366F1"

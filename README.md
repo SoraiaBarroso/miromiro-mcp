@@ -14,6 +14,7 @@ Works with Claude (web, desktop, Claude Code), ChatGPT, Cursor, Windsurf, Codex,
 |---|---|---|
 | Extract design tokens from a website: colors, fonts, spacing, radii, shadows, as CSS variables, a Tailwind config or W3C DTCG JSON | "Extract the design tokens from wordpress.org as DTCG" | `extract_design_tokens` |
 | Turn a section of a live website into React, Tailwind, Vue or HTML | "Rebuild the pricing section of example.com in React" | `extract_code` |
+| Rebuild a complete landing page or homepage in the user's project | "Rebuild the landing page of example.com in React" | `extract_page` |
 | Convert a website section to an Elementor template or a Shopify section | "Get the hero of example.com as an Elementor template" | `extract_code` (`framework`) |
 | Get a site's brand colors, fonts and logo | "What are acme.com's brand colors and fonts?" | `extract_brand` |
 | Write a DESIGN.md from a live website | "Write a DESIGN.md from linear.app" | `extract_design_md` |
@@ -24,12 +25,13 @@ Works with Claude (web, desktop, Claude Code), ChatGPT, Cursor, Windsurf, Codex,
 
 ## Claude Code plugin
 
-Install as a plugin to get the tools plus five skills that teach Claude when to reach for
+Install as a plugin to get the tools plus six skills that teach Claude when to reach for
 each one:
 
 - `elementor-section` - a site's section as an Elementor template to import into WordPress
 - `shopify-section` - a site's section as a Shopify theme section (`.liquid`)
-- `clone-section` - rebuilds a section as Tailwind, HTML+CSS, React or Vue
+- `rebuild-section` - rebuilds one section as Tailwind, HTML+CSS, React or Vue
+- `rebuild-page` - rebuilds a complete page; one page extraction call, then local implementation and preview checks
 - `match-brand` - a site's colors, fonts and design tokens to build in its style
 - `extract-assets` - images, SVG icons, videos, audio and Lottie files
 
@@ -64,7 +66,7 @@ https://miromiro.app/mcp
 
 Paste that URL into any client that accepts a remote MCP server. On first use it opens a one-click MiroMiro sign-in that links a free account (300 credits/month, no card).
 
-- **Claude (web, desktop, Cowork):** add the [MiroMiro plugin](https://claude.ai/plugins/id/32ade7f0-310f-4a81-8423-3f831ffba859%40anthropic-plugin-directory) from Customize → Plugins (the connector plus the five skills). Or Customize → Connectors → Add custom connector → paste the URL.
+- **Claude (web, desktop, Cowork):** add the [MiroMiro plugin](https://claude.ai/plugins/id/32ade7f0-310f-4a81-8423-3f831ffba859%40anthropic-plugin-directory) from Customize → Plugins (the connector plus the six skills). Or Customize → Connectors → Add custom connector → paste the URL.
 - **ChatGPT:** MiroMiro is a plugin in ChatGPT's directory: open https://chatgpt.com/plugins, search for MiroMiro, click Connect, then start messages with @MiroMiro.
 - **Cursor (remote):** add `{ "mcpServers": { "miromiro": { "url": "https://miromiro.app/mcp" } } }` to `~/.cursor/mcp.json`.
 - **Claude Code:** `claude mcp add --transport http miromiro https://miromiro.app/mcp`, then `/mcp` in a session to sign in.
@@ -193,7 +195,7 @@ Ask "rebuild the hero of miromiro.app in Tailwind" and the agent calls `extract_
 }
 ```
 
-`sections` lists the page's other parts, top to bottom, so the agent can ask for the next one. `framework: "jsx"` or `"vue"` gives a component, `"html"` plain HTML + CSS, `"elementor"` an Elementor template built from native containers and widgets to import into WordPress, and `"shopify"` a theme section (`.liquid`). To move a whole website, `list_site_pages` lists its pages for free and `extract_page` returns one page at a time (paid plans).
+`sections` lists the page's other parts, top to bottom, so the agent can ask for a different single section. For a known whole page, call `extract_page` directly; `list_site_pages` is only needed to discover URLs across a site. Pass `framework: "jsx"` for React. `"vue"` gives a Vue component, `"html"` plain HTML + CSS, `"elementor"` an Elementor template built from native containers and widgets to import into WordPress, and `"shopify"` a theme section (`.liquid`). To move a whole website, `list_site_pages` lists its pages for free and `extract_page` returns one page at a time (paid plans).
 
 ### Logo API and brand colors from any website
 
@@ -282,22 +284,25 @@ Font files are licensed by their foundry: see [Content rights](#content-rights) 
 
 `extract_code` takes `section` - one of `hero`, `header`, `footer`, `pricing`, `features`, `testimonials`, `faq`, `cta` - so the agent never has to invent a CSS selector for a page it cannot see. Every result also lists the page's other `sections` with ready selectors for follow-up calls. A selector or section that matches nothing falls back to the hero with a `note` saying what the page does have, instead of a dead-end 404.
 
-Every `extract_code` result carries `previewUrl`: a page showing exactly the returned code rendered, so you can compare it with the live site even if your agent adapts the code; `downloadUrl`: the code exactly as returned, as a file in the format you asked for (.jsx, .vue, .html, .elementor.json, .liquid); and `pagePreviewUrl`: every section of that page extracted so far, assembled in order. Preview pages are unlisted (unguessable link, kept out of search engines) and expire after 30 days. Inline SVGs over 2 KB (logo walls, illustrations) come back as permanent hosted `.svg` files behind an `<img>` that keeps their classes, size and color, which keeps the code small enough for the agent to use as-is (astro.build's hero: 73 KB to 14 KB). Pass `inline_svg: true` for fully self-contained code.
+Every `extract_code` result carries `previewUrl`: a page showing exactly the returned code rendered, so you can compare it with the live site even if your agent adapts the code (for an Elementor template or a Shopify section it shows the section as HTML, since the file itself renders inside its builder); `downloadUrl`: the code exactly as returned, as a file in the format you asked for (.jsx, .vue, .html, .elementor.json, .liquid); and `pagePreviewUrl`: every section of that page extracted so far, assembled in order. Preview pages are unlisted (unguessable link, kept out of search engines) and expire after 30 days. Inline SVGs over 2 KB (logo walls, illustrations) come back as permanent hosted `.svg` files behind an `<img>` that keeps their classes, size and color, which keeps the code small enough for the agent to use as-is (astro.build's hero: 73 KB to 14 KB). Pass `inline_svg: true` for fully self-contained code.
 
-A long section comes back cut at 400 elements, so the result stays readable in a chat (`summary.truncated` says when that happened). `full: true` on `extract_code` and `extract_page` returns up to 1,500 elements a section, for code that is saved to files. No extra credits.
+`fidelity: true` on `extract_code` adds how close the code is to the live section, measured in the same browser visit: a score from 0 to 100 and what differs, in words. It covers Tailwind, HTML, React and Vue, is not a pixel comparison and costs no extra credits.
+
+A long section comes back cut at 400 elements, so the result stays readable in a chat (`summary.truncated` says when that happened). `full: true` on `extract_code` and `extract_page` returns up to 1,500 elements per section, with no extra credits. For a whole page, start at the default size and request `full: true` only for sections marked truncated; a full-page response can be too large for a coding agent to use efficiently.
 
 ### Extracting a whole website
 
 Typically for moving your own or a client's site to a new stack. `list_site_pages(url)` scans the site for free and groups its pages by layout, so a blog with 62 posts shows up as one template rather than 62 pages, and you can pick the pages you want before spending anything. `extract_page(url)` then extracts one chosen page at a time, with optional `framework` (`tailwind` by default, or `html`, `jsx`, `vue`, `elementor`, `shopify`) and `theme` (`light` or `dark`).
 
-`extract_page` costs a flat 30 credits per page, however long the page is, and a page already extracted in the last 24 hours is free. If a page has more sections than fit in one call, the result says `complete: false` and calling again with the same url finishes it at no extra charge. Whole-site extraction needs a paid plan, a credit pack or an AppSumo license: on a free key, `extract_page` returns an error object (`{ "error": { "code": "site_requires_plan", "reason", "upgradeUrl", ... } }`), and `extract_code` still works for single sections. Other plan and credit limits (`quota_exceeded`, `rate_limited`, `key_limit_reached`, `billing_issue`) come back in the same shape.
+`extract_page` costs a flat 30 credits per page, however long the page is, and a page already extracted in the last 24 hours is free. If a page has more sections than fit in one call, the result says `complete: false` with the rest in `pending`, and calling again with the same url finishes it at no extra charge. What a finished page leaves out has its own fields: `skipped` (sections past the first 14, each available from `extract_code` with its selector), `failed`, and `truncated: true` on a section cut at the element limit (`full: true` returns up to 1,500 elements); `note` names them in one sentence. Whole-page extraction needs a paid plan, a credit pack or an AppSumo license: on a free key, `extract_page` returns an error object (`{ "error": { "code": "site_requires_plan", "reason", "upgradeUrl", ... } }`), and `extract_code` still works for single sections. Other plan and credit limits (`quota_exceeded`, `rate_limited`, `key_limit_reached`, `billing_issue`) come back in the same shape.
 
 ### Prompts (slash commands)
 
-The server exposes three MCP prompts, which clients surface before the first call - Claude Code as `/mcp__miromiro__rebuild_section`, `/mcp__miromiro__brand_kit` and `/mcp__miromiro__design_tokens`, VS Code as `/miromiro.<name>`, Cursor in its prompt menu:
+The server exposes four MCP prompts, which clients surface before the first call - Claude Code as `/mcp__miromiro__rebuild_page`, `/mcp__miromiro__rebuild_section`, `/mcp__miromiro__brand_kit` and `/mcp__miromiro__design_tokens`, VS Code as `/miromiro.<name>`, Cursor in its prompt menu:
 
 | Prompt | Arguments | What it does |
 |---|---|---|
+| `rebuild_page` | `url`, `framework?` | Rebuilds one known page with one `extract_page` call, checks omissions, then builds and verifies the local preview |
 | `rebuild_section` | `url`, `section?`, `framework?` | A section of your own site, a client's, or a design you are studying, as code with its measured values; third-party copy, logos and images marked as placeholders; lists the other sections. The earlier name `clone_section` still works |
 | `brand_kit` | `url` | The brand colors, fonts, logo and socials, explained (declared vs inferred) |
 | `design_tokens` | `url`, `format?` | The complete token system as CSS, Tailwind, DTCG or JSON, with a short summary |

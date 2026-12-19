@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rebuild a section"
+  short_description: "Rebuild one live site section as Tailwind, React, Vue or HTML"
+  brand_color: "#6366F1"

@@ -32,9 +32,12 @@ shows your implementation.
 ## 2. Check the extraction before building
 
 Inspect `complete`, `pending`, `skipped`, `failed`, section-level `truncated`,
-`truncation_note`, and `note`:
+`notShown`, `truncation_note`, and `note`:
 
 - If `pending` has sections, retry `extract_page` once with the same URL and options.
+- If `notShown` is present, those sections were read but did not fit in the reply, which is
+  normal for a long page. Get each one with `extract_code`, the same page and framework, and
+  its `selector`.
 - Extract only the needed `skipped` or `failed` selectors with `extract_code`.
 - For a truncated section, use `full: true`; if it remains too large, extract it by
   selector and keep the returned structure intact.
@@ -78,5 +81,6 @@ React project works. It is the reference rendering of the extracted API output.
 
 Give the user the changed files, the local preview route, and what was checked. Report any
 remaining missing or truncated sections, interactions that still need implementation,
-and material differences from the live page. Mention asset reuse rights when the user
-plans to publish a third-party site's content.
+and material differences from the live page. The page's text, images, logos and
+fonts belong to the site's owner: on a site that is not the user's own, a client's or
+licensed to them, say that these need replacing before the result is published.

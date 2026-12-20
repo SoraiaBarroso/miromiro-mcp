@@ -42,10 +42,10 @@ for (const name of readdirSync(join(root, 'skills'))) {
 
 cpSync(join(root, '.mcp.json'), join(plugin, '.mcp.json'))
 cpSync(join(root, 'LICENSE'), join(plugin, 'LICENSE'))
-mkdirSync(join(plugin, 'assets'), { recursive: true })
 // PNG, not the SVG: an SVG carries its xmlns web address, which the directory policy refuses.
-rmSync(join(plugin, 'assets', 'icon.svg'), { force: true })
-cpSync(join(root, 'assets', 'icon.png'), join(plugin, 'assets', 'icon.png'))
+// The directory reads the listing icon from .claude-plugin/icon.png (0.8.9 check, 2026-12-19).
+rmSync(join(plugin, 'assets'), { recursive: true, force: true })
+cpSync(join(root, 'assets', 'icon.png'), join(plugin, '.claude-plugin', 'icon.png'))
 
 // Guard: nothing in the plugin folder may read or ask for a key (the directory refuses plugins
 // that use a credential from the user's machine).

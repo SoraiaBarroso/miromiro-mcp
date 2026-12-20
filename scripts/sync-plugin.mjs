@@ -9,6 +9,7 @@
 // skills/ at the root stays the source of truth (ClawHub, Cursor and Kimi read it). This copies
 // each SKILL.md into plugin/skills/ without the OpenClaw "primaryEnv" field, plus .mcp.json,
 // LICENSE and the icon. Run after editing a skill:  node scripts/sync-plugin.mjs
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -43,9 +44,12 @@ for (const name of readdirSync(join(root, 'skills'))) {
 cpSync(join(root, '.mcp.json'), join(plugin, '.mcp.json'))
 cpSync(join(root, 'LICENSE'), join(plugin, 'LICENSE'))
 // PNG, not the SVG: an SVG carries its xmlns web address, which the directory policy refuses.
-// The directory reads the listing icon from .claude-plugin/icon.png (0.8.9 check, 2026-12-19).
-rmSync(join(plugin, 'assets'), { recursive: true, force: true })
-cpSync(join(root, 'assets', 'icon.png'), join(plugin, '.claude-plugin', 'icon.png'))
+// It stays at assets/icon.png, where the published version has it. The 0.8.9 check suggested
+// .claude-plugin/icon.png as a warning, and 0.8.10 was refused for making that move: an update
+// may not add, move, change or drop an image (guard 3).
+rmSync(join(plugin, '.claude-plugin', 'icon.png'), { force: true })
+mkdirSync(join(plugin, 'assets'), { recursive: true })
+cpSync(join(root, 'assets', 'icon.png'), join(plugin, 'assets', 'icon.png'))
 
 // Guard: nothing in the plugin folder may read or ask for a key (the directory refuses plugins
 // that use a credential from the user's machine).
@@ -76,6 +80,18 @@ const policyHits = walk(plugin)
   .flatMap(([rel, text]) => policy.filter(re => re.test(text)).map(re => `${rel}: ${text.match(re)[0]}`))
 if (policyHits.length) {
   console.error('plugin/ has text the directory policy refuses:\n' + policyHits.join('\n'))
+  process.exit(1)
+}
+
+// Guard 3, directory policy: the images and fonts are exactly the published version's (0.8.8).
+const published = { 'assets/icon.png': '7a81080cc48337d48ff9baff759981947cd59131b5379affeb0d301e72861723' }
+const media = Object.fromEntries(walk(plugin)
+  .filter(f => /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf)$/i.test(f))
+  .map(f => [f.slice(plugin.length + 1).replace(/\\/g, '/'), createHash('sha256').update(readFileSync(f)).digest('hex')]))
+const changed = [...new Set([...Object.keys(published), ...Object.keys(media)])].filter(f => published[f] !== media[f])
+const icon = JSON.parse(readFileSync(join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).icon
+if (changed.length || icon !== './assets/icon.png') {
+  console.error('plugin/ images differ from the published version (or plugin.json "icon" does): ' + [...changed, icon].join(', '))
   process.exit(1)
 }
 console.log('plugin/ synced:', walk(plugin).map(f => f.slice(plugin.length + 1).replace(/\\/g, '/')).join(', '))

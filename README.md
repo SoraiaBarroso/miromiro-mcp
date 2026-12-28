@@ -76,7 +76,7 @@ Paste that URL into any client that accepts a remote MCP server. On first use it
 - Step-by-step pages for each agent: https://miromiro.app/api/agents/chatgpt (swap the last part for `claude`, `claude-code`, `codex`, `cursor`, `grok-bot`, `muse` or `openai-dots`).
 - **Raw API key instead of OAuth:** append `?access_key=mm_live_...` to the URL, or send it as an `Authorization: Bearer` header.
 
-In clients that show MCP Apps (Claude web/desktop, Cursor, VS Code), the remote server's `extract_code`, `extract_brand`, `extract_design_tokens` and `extract_svgs` results also open as a visual card: the section rendered, the logo and colors, the tokens, the icons. The local npm server below returns the same data without the card.
+In clients that show MCP Apps (ChatGPT, Claude web/desktop, Cursor, VS Code), the remote server's results also open as a visual card: the section or page rendered, the logo and colors, the tokens, the icons, the images. In Claude and ChatGPT, the card for a section, a whole page, a brand or a DESIGN.md shows the page while it is read. The local npm server below returns the same data without the card.
 
 ## Local server (npm)
 

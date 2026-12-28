@@ -56,6 +56,10 @@ responsive and hover styles included and the CSS scoped so it cannot clash with 
 Hand either file over complete and unmodified; `css` is null because the file already
 carries its styles.
 
+`html`, `jsx` and `vue` keep the page's own CSS rules, limited to the ones the section uses, so
+it renders like the live page at phone, tablet and desktop width. Keep those rules together
+with the markup. `tailwind` turns them into utility classes.
+
 For tailwind, jsx and vue, the `css` field may also carry the section's `@keyframes` — add
 those to the project's global stylesheet or the animations silently do nothing.
 
@@ -63,12 +67,26 @@ If the repo you are working in already uses one of these, use it without asking.
 who mentions WordPress, Elementor, Shopify or a theme wants the importable file, not a
 component.
 
+## When the user works in Figma
+
+The result card has a Copy to Figma button, and the result carries `figmaUrl`. Both open a page
+that turns the section into Figma layers, which the user then pastes into a Figma file. The
+tools do not connect to Figma or change a file there.
+
 ## Light or dark
 
 Set `theme` to `dark` when the user is looking at the site in dark mode or asks for the
 dark version; the response's `theme` field reports which one you actually got, so tell the
 user when it differs from what they see. Sites that switch themes purely in JavaScript
 cannot be selected this way.
+
+## While the page is read
+
+Where `extract_code` has a `watch` argument, set it to `true`: the call answers at once with a
+`job`, and the user sees the page being read in a card. `get_result` with that `job` waits
+and returns the finished result; if it answers `running`, make the same `get_result` call
+again. The result also appears in the card by itself. Where the tool has no `watch`, the
+first answer is the result.
 
 ## When a result is not what the user meant
 

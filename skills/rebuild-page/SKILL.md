@@ -31,6 +31,14 @@ shows your implementation.
   the first source of truth. Make another call only when the code is missing something
   needed by the requested implementation.
 
+## While the page is read
+
+Where `extract_page` has a `watch` argument, set it to `true`: the call answers at once with a
+`job`, and the user sees the page being read in a card. `get_result` with that `job` waits
+and returns the finished result; if it answers `running`, make the same `get_result` call
+again. The result also appears in the card by itself. Where the tool has no `watch`, the
+first answer is the result.
+
 ## 2. Check the extraction before building
 
 Inspect `complete`, `pending`, `skipped`, `failed`, section-level `truncated`,

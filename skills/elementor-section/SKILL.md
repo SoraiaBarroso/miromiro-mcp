@@ -36,6 +36,11 @@ page's other sections in `sections`, each with a ready `selector` for a second c
 A call costs 10 credits. The page is always loaded in a real browser, so leave
 `render` out.
 
+Where `extract_code` has a `watch` argument, set it to `true`: the call answers at once with
+a `job`, and the user sees the page being read in a card. `get_result` with that `job` waits
+and returns the finished file; if it answers `running`, make the same `get_result` call
+again.
+
 ## 2. Hand over the file
 
 `code` is the whole template JSON. Give it to the user **complete and unmodified** - an

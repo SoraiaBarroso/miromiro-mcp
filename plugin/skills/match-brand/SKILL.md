@@ -28,6 +28,14 @@ matching an existing design system closely.
 Do not call both by reflex. `extract_brand` for direction, `extract_design_tokens` for
 completeness.
 
+## While the page is read
+
+Where `extract_brand` has a `watch` argument, set it to `true`: the call answers at once with a
+`job`, and the user sees the page being read in a card. `get_result` with that `job` waits
+and returns the finished result; if it answers `running`, make the same `get_result` call
+again. The result also appears in the card by itself. Where the tool has no `watch`, the
+first answer is the result.
+
 ## Getting paste-ready output
 
 `extract_design_tokens` takes a `format`:
@@ -81,6 +89,12 @@ per-family summary when you do not need individual file URLs.
 
 Note that knowing which font a site loads is not a license to use it. Commercial fonts
 need their own license — flag this if the user is heading toward production.
+
+## How recent a result is
+
+A site read in the last 30 days is answered from its saved copy, and `usage.readAt` says when
+that was. When the user says the site has changed since, set `fresh` to `true` to read the
+live page again.
 
 ## When results look thin
 

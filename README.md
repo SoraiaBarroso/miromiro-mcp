@@ -119,7 +119,7 @@ claude mcp add miromiro -s user \
 | `extract_svgs` | Inline SVG code (sanitized, paste-ready) plus external SVG file URLs | 1 |
 | `extract_assets` | Every image URL on a page, tagged by source, with alt text; a direct image-file URL is returned as the single result | 1 |
 | `list_site_pages` | Every page of a website (from the sitemap, else the homepage links): pages with their own layout, `templates` grouping pages that share one layout, and `suggested` (every layout once) | 0 (free on every plan) |
-| `extract_page` | A whole page as code: every section top to bottom in the framework you ask for, plus `pagePreviewUrl` (the page assembled, with a Download HTML button). Paid plans, credit packs and AppSumo only | 30 per page |
+| `extract_page` | A whole page as code: every section top to bottom in the framework you ask for, plus `pagePreviewUrl` (the page assembled, with a Download HTML button). A free account includes one page; paid plans, credit packs and AppSumo include every page | 30 per page |
 
 All tools are read-only and retry-safe. Identical calls within 24 hours are served from cache for free, and failed calls are never billed.
 
@@ -195,7 +195,7 @@ Ask "rebuild the hero of miromiro.app in Tailwind" and the agent calls `extract_
 }
 ```
 
-`sections` lists the page's other parts, top to bottom, so the agent can ask for a different single section. For a known whole page, call `extract_page` directly; `list_site_pages` is only needed to discover URLs across a site. Pass `framework: "jsx"` for React. `"vue"` gives a Vue component, `"html"` plain HTML + CSS, `"elementor"` an Elementor template built from native containers and widgets to import into WordPress, and `"shopify"` a theme section (`.liquid`). To move a whole website, `list_site_pages` lists its pages for free and `extract_page` returns one page at a time (paid plans).
+`sections` lists the page's other parts, top to bottom, so the agent can ask for a different single section. For a known whole page, call `extract_page` directly; `list_site_pages` is only needed to discover URLs across a site. Pass `framework: "jsx"` for React. `"vue"` gives a Vue component, `"html"` plain HTML + CSS, `"elementor"` an Elementor template built from native containers and widgets to import into WordPress, and `"shopify"` a theme section (`.liquid`). To move a whole website, `list_site_pages` lists its pages for free and `extract_page` returns one page at a time (one page on a free account, every page on paid plans).
 
 ### Logo API and brand colors from any website
 
@@ -294,7 +294,7 @@ A long section comes back cut at 400 elements, so the result stays readable in a
 
 Typically for moving your own or a client's site to a new stack. `list_site_pages(url)` scans the site for free and groups its pages by layout, so a blog with 62 posts shows up as one template rather than 62 pages, and you can pick the pages you want before spending anything. `extract_page(url)` then extracts one chosen page at a time, with optional `framework` (`tailwind` by default, or `html`, `jsx`, `vue`, `elementor`, `shopify`) and `theme` (`light` or `dark`).
 
-`extract_page` costs a flat 30 credits per page, however long the page is, and a page already extracted in the last 24 hours is free. If a page has more sections than fit in one call, the result says `complete: false` with the rest in `pending`, and calling again with the same url finishes it at no extra charge. What a finished page leaves out has its own fields: `skipped` (sections past the first 14, each available from `extract_code` with its selector), `failed`, and `truncated: true` on a section cut at the element limit (`full: true` returns up to 1,500 elements); `note` names them in one sentence. Whole-page extraction needs a paid plan, a credit pack or an AppSumo license: on a free key, `extract_page` returns an error object (`{ "error": { "code": "site_requires_plan", "reason", "upgradeUrl", ... } }`), and `extract_code` still works for single sections. Other plan and credit limits (`quota_exceeded`, `rate_limited`, `key_limit_reached`, `billing_issue`) come back in the same shape.
+`extract_page` costs a flat 30 credits per page, however long the page is, and a page already extracted in the last 24 hours is free. If a page has more sections than fit in one call, the result says `complete: false` with the rest in `pending`, and calling again with the same url finishes it at no extra charge. What a finished page leaves out has its own fields: `skipped` (sections past the first 14, each available from `extract_code` with its selector), `failed`, and `truncated: true` on a section cut at the element limit (`full: true` returns up to 1,500 elements); `note` names them in one sentence. A free account can extract one whole page, in any format. Other pages need a paid plan, a credit pack or an AppSumo license: without one, `extract_page` returns an error object (`{ "error": { "code": "site_requires_plan", "reason", "upgradeUrl", ... } }`), and `extract_code` still works for single sections. Other plan and credit limits (`quota_exceeded`, `rate_limited`, `key_limit_reached`, `billing_issue`) come back in the same shape.
 
 ### Prompts (slash commands)
 

@@ -569,7 +569,7 @@ const TOOLS = [
     title: 'List a website\'s pages',
     endpoint: 'site/pages',
     description:
-      "Lists a website's pages. Use it when the user wants several pages of their own or a client's site as code (for example to move it to a new stack), or asks which pages a site has. Returns every page found (from the sitemap, else the homepage links), split into `pages` with their own layout (home, pricing, about...) and `templates`: groups of pages that share one layout (blog post x62, product x24) with example URLs - extracting one example gives that layout. `suggested` covers every layout once. extract_page then extracts one page at a time and costs `creditsPerPage` credits per page, so the pages to extract are worth confirming with the user before spending credits on many. On a plan without whole-site extraction the result carries `premium` { reason, upgradeUrl }; single sections still work with extract_code.",
+      "Lists a website's pages. Use it when the user wants several pages of their own or a client's site as code (for example to move it to a new stack), or asks which pages a site has. Returns every page found (from the sitemap, else the homepage links), split into `pages` with their own layout (home, pricing, about...) and `templates`: groups of pages that share one layout (blog post x62, product x24) with example URLs - extracting one example gives that layout. `suggested` covers every layout once. extract_page then extracts one page at a time and costs `creditsPerPage` credits per page, so the pages to extract are worth confirming with the user before spending credits on many. On a free account, which includes one whole page, the result carries `premium` { freePagesLeft, reason, upgradeUrl }; single sections of every page still work with extract_code.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -592,7 +592,7 @@ const TOOLS = [
         },
         suggested: { type: 'array', items: { type: 'string' }, description: 'Unique pages + one example per template: every layout on the site once' },
         creditsPerPage: { type: 'number', description: 'What extract_page charges per page' },
-        premium: { type: 'object', description: 'Present when the plan does not include whole-site extraction: { included: false, reason, upgradeUrl }' },
+        premium: { type: 'object', description: 'Present when the plan does not include whole-site extraction: { included: false, freePagesLeft, reason, upgradeUrl }. freePagesLeft is 1 while the one whole page of a free account is unused' },
         truncated: { type: 'boolean' },
         usage: OUT_USAGE
       },
@@ -605,7 +605,7 @@ const TOOLS = [
     title: 'Extract a whole page as code',
     endpoint: 'site/page',
     description:
-      `Turns one page into code: its sections top to bottom in the requested framework (framework=jsx is React), plus \`pagePreviewUrl\`, the page assembled with a Download HTML button. For a whole page (not a single section) whose URL is known; list_site_pages finds the URLs of a site whose pages are not known yet. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} Paid plans only: on a free plan it returns a \`site_requires_plan\` error with \`reason\` and \`upgradeUrl\`; extract_code works on every plan. \`complete\` is false while sections are in \`pending\`: the same call again finishes them, the done sections come from cache and the page is not charged again. What a finished page leaves out is listed apart: \`skipped\` (sections past the first 14, each available from extract_code with its selector), \`failed\`, and \`truncated: true\` on a section cut at the element limit (full=true returns up to 1,500 elements). Each section's \`code\` is the same as extract_code returns.`,
+      `Turns one page into code: its sections top to bottom in the requested framework (framework=jsx is React), plus \`pagePreviewUrl\`, the page assembled with a Download HTML button. For a whole page (not a single section) whose URL is known; list_site_pages finds the URLs of a site whose pages are not known yet. ${PREVIEW_LIFETIME} ${RIGHTS_CONTENT} A free account includes one whole page, in any format; for another page it returns a \`site_requires_plan\` error with \`reason\` and \`upgradeUrl\`. Paid plans and credit packs include every page; extract_code works on every plan. \`complete\` is false while sections are in \`pending\`: the same call again finishes them, the done sections come from cache and the page is not charged again. What a finished page leaves out is listed apart: \`skipped\` (sections past the first 14, each available from extract_code with its selector), \`failed\`, and \`truncated: true\` on a section cut at the element limit (full=true returns up to 1,500 elements). Each section's \`code\` is the same as extract_code returns.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -689,7 +689,7 @@ const withIntentArg = (schema) => ({ ...schema, properties: { ...(schema.propert
 // the remote server). Facts about related calls, never orders.
 const INTENT_NEXT = {
   rebuild_page: {
-    code: "For a whole page whose URL is known: extract_page(url) returns every section in page order in one call (paid plans and credit packs; framework=jsx is React), and list_site_pages(url) lists a site's pages for free when they are not known. `pending`, `skipped`, `failed` and a section's `truncated` say what a result leaves out. `pagePreviewUrl` is the page assembled from the sections extracted so far.",
+    code: "For a whole page whose URL is known: extract_page(url) returns every section in page order in one call (one page on a free account, every page on paid plans and credit packs; framework=jsx is React), and list_site_pages(url) lists a site's pages for free when they are not known. `pending`, `skipped`, `failed` and a section's `truncated` say what a result leaves out. `pagePreviewUrl` is the page assembled from the sections extracted so far.",
     'site/pages': 'extract_page(url) with one of these page URLs returns every section of that page as code, in page order.',
     brand: 'extract_page(url) returns every section of a page as code, in page order; extract_code(url) returns one section.'
   },
@@ -701,7 +701,7 @@ const INTENT_NEXT = {
     extract: 'extract_brand(url) returns the short brand summary (role colors, fonts, logo); extract_design_md(url) returns the design as a DESIGN.md file.'
   },
   migrate: {
-    code: 'For a whole site: list_site_pages(url) lists its pages for free and extract_page(url) returns one page, every section in order (paid plans and credit packs). framework=elementor or shopify returns a file to import into that builder.'
+    code: 'For a whole site: list_site_pages(url) lists its pages for free and extract_page(url) returns one page, every section in order (one page on a free account, every page on paid plans and credit packs). framework=elementor or shopify returns a file to import into that builder.'
   }
 }
 
@@ -866,7 +866,7 @@ const INSTRUCTIONS =
   'MiroMiro reads the design of a specific public web page the user names. ' +
   'extract_code: one section (hero, header, footer, pricing, features, testimonials, faq, cta) as Tailwind, HTML, React or Vue, ' +
   'or as an Elementor template / Shopify theme section (framework=elementor|shopify). ' +
-  'extract_page (paid plans): one whole page as code, from its URL. list_site_pages (free): a site\'s pages, when their URLs are not known. framework=jsx is React. ' +
+  'extract_page: one whole page as code, from its URL (a free account includes one page, paid plans every page). list_site_pages (free): a site\'s pages, when their URLs are not known. framework=jsx is React. ' +
   'extract_brand: colors, fonts, logo. extract_design_tokens: every token as JSON, CSS variables, Tailwind config or W3C tokens. ' +
   'extract_design_md: the site\'s design as a DESIGN.md file. ' +
   'extract_assets, extract_svgs, extract_fonts, extract_videos, extract_audio, extract_lottie: the media a page uses, as URLs. ' +
